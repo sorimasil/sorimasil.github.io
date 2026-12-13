@@ -404,7 +404,7 @@ function initMap(){
  K=kakao.maps;
  const v=pj(LS.get('sori-view')||'null'),okv=v&&isFinite(v.lat)&&isFinite(v.lng)&&v.lv>=1&&v.lv<=14;
  map=new K.Map($('#kmap'),{center:new K.LatLng(okv?v.lat:36.3,okv?v.lng:127.8),level:okv?v.lv:12});
- map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+ map.addControl(new K.ZoomControl(),K.ControlPosition.BOTTOMRIGHT||K.ControlPosition.RIGHT);
  clusterer=new K.MarkerClusterer({map,averageCenter:true,minLevel:5,gridSize:60,styles:[clStyle()]});
  geocoder=new K.services.Geocoder();places=new K.services.Places();
  label=new K.CustomOverlay({xAnchor:.5,yAnchor:0,zIndex:6});
