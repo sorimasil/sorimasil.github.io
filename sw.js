@@ -1,6 +1,6 @@
-// 서울 소리 지도 - 오프라인 처리
+// 우리동네 소리마실 - 오프라인 처리
 // 사이트 파일(아이콘 등)을 바꾸면 아래 버전 숫자를 하나 올려요.
-const CACHE = 'soundmap-v1';
+const CACHE = 'sorimasil-v2';
 const SHELL = [
   './',
   'index.html',
@@ -31,8 +31,10 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // 카카오맵, 글꼴 같은 바깥 주소는 건드리지 않아요.
+  // 카카오맵, 글꼴, 모두의 지도 서버 같은 바깥 주소는 건드리지 않아요.
   if (url.origin !== self.location.origin) return;
+  // 운영실 페이지는 저장하지 않아요.
+  if (url.pathname.endsWith('/admin.html')) return;
 
   // 페이지는 항상 새 버전을 먼저 받고, 인터넷이 없을 때만 저장해둔 걸 보여줘요.
   if (req.mode === 'navigate') {

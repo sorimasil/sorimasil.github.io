@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>소리마실 운영실</title>
+<meta name="theme-color" content="#161821">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<script>
+/* 모두의 지도 서버(Appwrite): index.html과 똑같이 적어요 */
+window.SORI_SERVER = {
+  endpoint: '',
+  project: ''
+};
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f121a);--ink:light-dark(#161821,#eef0f5);--mute:light-dark(#5d6170,#9ca1b0);--line:light-dark(#e4e4e8,#2a2f3b);--soft:light-dark(#f4f4f6,#1a1e28);--hot:light-dark(#ff4a26,#ff7354);--gold:light-dark(#8a5a00,#f2c14e);--goldbg:light-dark(#fff2cc,#3a2e10)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:20px max(16px,4vw) 60px}
+h1{font-size:28px;margin:0}
+h2{font-size:20px;margin:24px 0 8px}
+.sub{color:var(--mute);margin:4px 0 0;font-size:14px}
+.btn{height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:transparent;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pri{background:var(--hot);border-color:var(--hot);color:#fff}
+.gold{border-color:var(--gold);color:var(--gold)}
+.danger{border-color:var(--hot);color:var(--hot)}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+input,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;height:46px;font-size:16px}
+textarea{height:auto;padding:10px 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:18px;border-bottom:1.5px solid var(--line)}
+.tabs button{flex:none;height:44px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;font-weight:700;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--hot)}
+.tabs em{font-style:normal;margin-left:4px;font-size:12px;padding:0 7px;border-radius:9px;background:var(--hot);color:#fff}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.card.h{border-color:var(--gold)}
+.card h3{margin:0;font-size:17px}
+.meta{color:var(--mute);font-size:13px;margin:2px 0 0}
+.badge{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:700;background:var(--soft);margin-right:4px}
+.badge.g{background:var(--goldbg);color:var(--gold)}
+.badge.r{background:var(--hot);color:#fff}
+.why{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--soft);font-size:14px;white-space:pre-line}
+.why b{font-size:12px;margin-right:6px}
+.media{display:grid;gap:8px;margin-top:10px}
+.media img,.media video{max-width:100%;max-height:220px;border-radius:10px;background:#000}
+audio{width:100%}
+.msg{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:14px}
+.msg.bad{background:var(--hot);color:#fff}
+.log{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--soft);font:13px/1.6 ui-monospace,monospace;max-height:260px;overflow:auto;white-space:pre-wrap}
+.empty{color:var(--mute);margin:16px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>소리마실 운영실</h1>
+  <p class="sub">신청함 확인, 소리문화재 지정, 신고 처리, 공지와 초기화를 해요. 운영자만 들어올 수 있어요.</p>
+  <p class="msg bad" id="cfg" hidden>admin.html 위쪽의 서버 주소(endpoint)와 프로젝트 ID(project)가 비어 있어요.</p>
+
+  <section id="login" hidden>
+    <form id="lf">
+      <label for="em">운영자 이메일</label><input id="em" type="email" autocomplete="username" required>
+      <label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required>
+      <div class="row"><button class="btn pri" type="submit">들어가기</button></div>
+    </form>
+    <p class="msg" id="lmsg" hidden></p>
+  </section>
+
+  <section id="main" hidden>
+    <div class="row"><span class="meta" id="who"></span><button class="btn" id="reload" type="button">새로고침</button><button class="btn" id="out" type="button">나가기</button></div>
+    <p class="msg" id="mmsg" hidden></p>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="inbox" aria-selected="true">신청함<em id="ninbox" hidden></em></button>
+      <button type="button" role="tab" data-tab="heritage" aria-selected="false">소리문화재</button>
+      <button type="button" role="tab" data-tab="all" aria-selected="false">모든 소리</button>
+      <button type="button" role="tab" data-tab="reset" aria-selected="false">공지·초기화</button>
+    </div>
+    <div id="t-inbox"></div>
+    <div id="t-heritage" hidden></div>
+    <div id="t-all" hidden><label for="q">찾기 (제목, 장소, 지역, 별명)</label><input id="q" type="search" autocomplete="off"><div id="alllist"></div></div>
+    <div id="t-reset" hidden>
+      <h2>공지</h2>
+      <label for="nx">다음 초기화 날짜 (앱 위쪽에 미리 알려줘요)</label><input id="nx" type="date">
+      <label for="nt">공지 한 줄 (없어도 돼요)</label><textarea id="nt" rows="2" maxlength="300"></textarea>
+      <div class="row"><button class="btn pri" id="savenotice" type="button">공지 저장</button><span class="meta" id="epoch"></span></div>
+      <h2>초기화</h2>
+      <p>소리문화재가 아닌 소리를 모두의 지도에서 전부 지워요. 사람들 기기에 저장된 각자의 기록은 남아요. 신청함도 비워져요. <b>되돌릴 수 없어요.</b></p>
+      <label for="rc">정말 하려면 아래 칸에 <b>초기화</b>라고 적어요</label><input id="rc" autocomplete="off">
+      <div class="row"><button class="btn danger" id="doreset" type="button" disabled>지금 초기화</button></div>
+      <div class="log" id="rlog" hidden></div>
+    </div>
+  </section>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pj=s=>{try{return JSON.parse(s)}catch(e){return null}};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const C=window.SORI_SERVER||{},EP=String(C.endpoint||'').trim().replace(/\/+$/,''),PID=String(C.project||'').trim(),DBID='sorimasil',BK='media',CK='sori-admin-cf';
+const d=new Date(),pad=n=>String(n).padStart(2,'0'),today=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+async function req(method,path,body){
+ const h={'X-Appwrite-Project':PID};const fb=LS.get(CK);if(fb)h['X-Fallback-Cookies']=fb;
+ let b;if(body){h['Content-Type']='application/json';b=JSON.stringify(body)}
+ let res;try{res=await fetch(EP+path,{method,headers:h,body:b,credentials:'include',cache:'no-store'})}catch(x){const e=new Error('인터넷 연결을 확인해줘요');e.code=0;throw e}
+ const f=res.headers.get('X-Fallback-Cookies');if(f)LS.set(CK,f);
+ let j=null;if((res.headers.get('content-type')||'').includes('json'))j=await res.json().catch(()=>null);
+ if(!res.ok){const e=new Error((j&&j.message)||('HTTP '+res.status));e.code=res.status;e.type=(j&&j.type)||'';throw e}
+ return j;
+}
+const q=o=>'queries[]='+encodeURIComponent(JSON.stringify(o));
+const rows=(t,id)=>`/tablesdb/${DBID}/tables/${t}/rows`+(id?'/'+encodeURIComponent(id):'');
+async function listAll(path,key){const out=[];let cur=null;for(let i=0;i<100;i++){const r=await req('GET',path+'?'+[q({method:'limit',values:[100]})].concat(cur?[q({method:'cursorAfter',values:[cur]})]:[]).join('&'));const L=(r&&(r[key]||r.documents))||[];out.push(...L);if(L.length<100)break;cur=L[L.length-1].$id}return out}
+const allRows=t=>listAll(rows(t),'rows');
+const view=fid=>`${EP}/storage/buckets/${BK}/files/${encodeURIComponent(fid)}/view?project=${encodeURIComponent(PID)}`;
+const ignore404=p=>p.catch(e=>{if(e.code!==404)throw e});
+
+let ME=null,SOUNDS=new Map(),HER=new Map(),INBOX=[],SET={},TAB='inbox',SHOW=30;
+function msg(t,bad){const m=$('#mmsg');m.textContent=t;m.className='msg'+(bad?' bad':'');m.hidden=!t}
+function info(row){const x=pj(row.info)||{};x.place=x.place||{};x.media=Array.isArray(x.media)?x.media:[];return x}
+
+async function start(){
+ if(!EP||!PID){$('#cfg').hidden=false;return}
+ try{ME=LS.get(CK)?await req('GET','/account'):null}catch(e){ME=null}
+ if(!ME){$('#login').hidden=false;return}
+ enter();
+}
+function enter(){
+ $('#login').hidden=true;$('#main').hidden=false;
+ const isAdmin=(ME.labels||[]).includes('admin');
+ $('#who').textContent=`${ME.email||ME.name||ME.$id}${isAdmin?'':' (admin 라벨 없음)'}`;
+ if(!isAdmin)msg('이 계정에는 admin 라벨이 없어서 신청함을 볼 수 없어요. Appwrite 콘솔 Auth에서 이 사용자에게 admin 라벨을 붙여줘요.',true);
+ load();
+}
+$('#lf').addEventListener('submit',async e=>{
+ e.preventDefault();const m=$('#lmsg');m.hidden=false;m.className='msg';m.textContent='들어가는 중…';
+ try{LS.del(CK);await req('POST','/account/sessions/email',{email:$('#em').value.trim(),password:$('#pw').value});$('#pw').value='';ME=await req('GET','/account');m.hidden=true;enter()}
+ catch(x){m.className='msg bad';m.textContent=x.code===401?'이메일이나 비밀번호가 맞지 않아요.':x.code===429?'너무 여러 번 시도했어요. 조금 있다가 해봐요.':'들어가지 못했어요: '+x.message}
+});
+$('#out').addEventListener('click',async()=>{try{await req('DELETE','/account/sessions/current')}catch(e){}LS.del(CK);location.reload()});
+$('#reload').addEventListener('click',()=>load());
+
+async function load(){
+ msg('불러오는 중…');
+ try{
+  let st=null;try{st=await req('GET',rows('settings','main'))}catch(e){if(e.code!==404)throw e}
+  SET=(st&&pj(st.info))||{};
+  const [s,h,i]=await Promise.all([allRows('sounds'),allRows('heritage'),allRows('inbox')]);
+  SOUNDS=new Map(s.map(r=>[r.$id,r]));HER=new Map(h.map(r=>[r.$id,pj(r.info)||{}]));INBOX=i.map(r=>({id:r.$id,at:r.$createdAt,...(pj(r.info)||{})}));
+  msg('');render();
+ }catch(e){msg((e.code===401?'권한이 없어요. 표 권한에 label:admin이 들어갔는지 확인해요. ':'불러오지 못했어요. ')+'('+e.message+')',true)}
+}
+function players(x){
+ return `<div class="media">${x.media.map(m=>{const u=esc(view(m.fid));return m.type==='image'?`<img src="${u}" alt="" loading="lazy">`:m.type==='video'?`<video src="${u}" controls preload="none" playsinline></video>`:`<audio src="${u}" controls preload="none"></audio>`}).join('')}</div>`;
+}
+function soundCard(sid,extra,acts){
+ const row=SOUNDS.get(sid),h=HER.get(sid);
+ if(!row)return `<div class="card"><h3>(이미 지워진 소리)</h3><p class="meta">${esc(sid)}</p>${extra||''}<div class="row">${acts||''}</div></div>`;
+ const x=info(row);
+ return `<div class="card${h?' h':''}">${h?`<span class="badge g">소리문화재 제${esc(h.no)}호</span>`:''}<h3>${esc(x.title||'제목 없음')}</h3>
+ <p class="meta">${esc(x.place.gu||'')} · ${esc(x.place.name||'')} · ${esc(x.who||'')} · ${esc(x.date||'')} ${esc(x.sea||'')} ${esc(x.tod||'')} · 올린 때 ${esc((row.$createdAt||'').slice(0,10))}</p>
+ ${x.desc?`<p class="why">${esc(x.desc)}</p>`:''}${players(x)}${extra||''}<div class="row">${acts||''}</div></div>`;
+}
+const B=(act,sid,label,cls)=>`<button class="btn ${cls||''}" type="button" data-act="${act}" data-sid="${esc(sid)}">${label}</button>`;
+function render(){
+ const groups=new Map();for(const it of INBOX){if(!groups.has(it.sound))groups.set(it.sound,{noms:[],reps:[]});groups.get(it.sound)[it.kind==='report'?'reps':'noms'].push(it)}
+ const n=groups.size;$('#ninbox').hidden=!n;$('#ninbox').textContent=n;
+ const G=[...groups].sort((a,b)=>b[1].reps.length-a[1].reps.length||b[1].noms.length-a[1].noms.length);
+ $('#t-inbox').innerHTML=G.length?G.map(([sid,g])=>{
+  const extra=g.reps.map(r=>`<p class="why"><b class="badge r">신고</b>${esc(r.why||'')}</p>`).join('')+g.noms.map(r=>`<p class="why"><b class="badge g">추천</b>${esc(r.why||'')}</p>`).join('');
+  const has=SOUNDS.has(sid),her=HER.has(sid);
+  return soundCard(sid,extra,(has&&!her?B('her',sid,'소리문화재로 지정','gold'):'')+(has?B('del',sid,'소리 지우기','danger'):'')+B('clear',sid,'목록에서 빼기'));
+ }).join(''):'<p class="empty">새 신청이나 신고가 없어요.</p>';
+ const HL=[...HER].sort((a,b)=>(+a[1].no||0)-(+b[1].no||0));
+ $('#t-heritage').innerHTML=HL.length?HL.map(([sid])=>soundCard(sid,'',B('unher',sid,'소리문화재 해제'))).join(''):'<p class="empty">아직 소리문화재가 없어요. 신청함이나 모든 소리에서 지정할 수 있어요.</p>';
+ renderAll();
+ $('#nx').value=SET.next||'';$('#nt').value=SET.notice||'';$('#epoch').textContent=`지금까지 초기화 ${+SET.epoch||0}번`;
+}
+function renderAll(){
+ const t=$('#q').value.trim().toLowerCase();
+ const L=[...SOUNDS.values()].reverse().filter(r=>{if(!t)return true;const x=info(r);return [x.title,x.place.name,x.place.gu,x.who,(x.tags||[]).join(' ')].join(' ').toLowerCase().includes(t)});
+ $('#alllist').innerHTML=(L.length?`<p class="meta">${L.length}개</p>`+L.slice(0,SHOW).map(r=>soundCard(r.$id,'',(HER.has(r.$id)?'':B('her',r.$id,'소리문화재로 지정','gold'))+B('del',r.$id,'지우기','danger'))).join(''):'<p class="empty">소리가 없어요.</p>')+(L.length>SHOW?'<div class="row"><button class="btn" id="more" type="button">더 보기</button></div>':'');
+ const mo=$('#more');if(mo)mo.addEventListener('click',()=>{SHOW+=30;renderAll()});
+}
+$('#q').addEventListener('input',()=>{SHOW=30;renderAll()});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));['inbox','heritage','all','reset'].forEach(k=>$('#t-'+k).hidden=k!==TAB)});
+
+async function lockFiles(x){for(const m of x.media)if(m.fid)await ignore404(req('PUT',`/storage/buckets/${BK}/files/${encodeURIComponent(m.fid)}`,{permissions:['read("any")']}))}
+async function designate(sid){
+ const row=SOUNDS.get(sid);if(!row)return;const x=info(row);
+ const no=Math.max(0,...[...HER.values()].map(h=>+h.no||0))+1;
+ if(!confirm(`"${x.title}"을(를) 소리문화재 제${no}호로 지정할까요?\n초기화해도 남고, 올린 사람도 더는 고치거나 지울 수 없게 돼요.`))return;
+ msg('지정하는 중…');
+ try{
+  await req('POST',rows('heritage'),{rowId:sid,data:{info:JSON.stringify({no,at:today,title:x.title||'',place:x.place.name||'',gu:x.place.gu||''})},permissions:['read("any")']});
+  let warn='';
+  try{await req('PATCH',rows('sounds',sid),{permissions:['read("any")']});await lockFiles(x)}catch(e){warn=' (단, 올린 사람 권한을 잠그지 못했어요: '+e.message+')'}
+  for(const it of INBOX.filter(i=>i.sound===sid&&i.kind!=='report'))await ignore404(req('DELETE',rows('inbox',it.id)));
+  await load();msg(`소리문화재 제${no}호로 지정했어요`+warn,!!warn);
+ }catch(e){msg('지정하지 못했어요: '+e.message,true)}
+}
+async function delSound(sid,quiet){
+ const row=SOUNDS.get(sid);
+ if(row){for(const m of info(row).media)if(m.fid)await ignore404(req('DELETE',`/storage/buckets/${BK}/files/${encodeURIComponent(m.fid)}`))}
+ await ignore404(req('DELETE',rows('sounds',sid)));
+ if(HER.has(sid))await ignore404(req('DELETE',rows('heritage',sid)));
+ for(const it of INBOX.filter(i=>i.sound===sid))await ignore404(req('DELETE',rows('inbox',it.id)));
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const sid=b.dataset.sid,act=b.dataset.act;
+ if(act==='her')return designate(sid);
+ b.disabled=true;
+ try{
+  if(act==='del'){const x=SOUNDS.get(sid)&&info(SOUNDS.get(sid));if(!confirm(`"${x?x.title:sid}" 소리를 모두의 지도에서 지울까요? 되돌릴 수 없어요.`)){b.disabled=false;return}await delSound(sid);await load();msg('지웠어요')}
+  else if(act==='clear'){for(const it of INBOX.filter(i=>i.sound===sid))await ignore404(req('DELETE',rows('inbox',it.id)));await load();msg('신청함에서 뺐어요')}
+  else if(act==='unher'){if(!confirm('소리문화재에서 해제할까요? 다음 초기화 때 지워져요.')){b.disabled=false;return}await ignore404(req('DELETE',rows('heritage',sid)));await load();msg('해제했어요')}
+ }catch(x){b.disabled=false;msg('하지 못했어요: '+x.message,true)}
+});
+
+async function saveSettings(next){
+ const data={info:JSON.stringify(next)};
+ try{await req('PATCH',rows('settings','main'),{data})}
+ catch(e){if(e.code!==404)throw e;await req('POST',rows('settings'),{rowId:'main',data,permissions:['read("any")']})}
+ SET=next;
+}
+$('#savenotice').addEventListener('click',async()=>{
+ try{await saveSettings({...SET,next:$('#nx').value||'',notice:$('#nt').value.trim().slice(0,300)});msg('공지를 저장했어요. 앱을 새로 열면 보여요')}catch(e){msg('저장하지 못했어요: '+e.message,true)}
+});
+$('#rc').addEventListener('input',e=>{$('#doreset').disabled=e.target.value.trim()!=='초기화'});
+async function pool(items,fn,n){let i=0,done=0;const L=$('#rlog');const work=async()=>{while(i<items.length){const it=items[i++];for(let t=0;t<4;t++){try{await fn(it);break}catch(e){if(e.code===429){await new Promise(r=>setTimeout(r,20000));continue}if(e.code===404)break;throw e}}done++}};await Promise.all(Array.from({length:n},work));return done}
+$('#doreset').addEventListener('click',async()=>{
+ const btn=$('#doreset'),L=$('#rlog');btn.disabled=true;$('#rc').value='';L.hidden=false;L.textContent='';
+ const log=t=>{L.textContent+=t+'\n';L.scrollTop=L.scrollHeight};
+ try{
+  log('최신 목록을 불러와요…');await load();
+  const keep=new Set();for(const sid of HER.keys()){const r=SOUNDS.get(sid);if(r)for(const m of info(r).media)if(m.fid)keep.add(m.fid)}
+  const gone=[...SOUNDS.keys()].filter(sid=>!HER.has(sid));
+  log(`소리 ${SOUNDS.size}개 중 소리문화재 ${SOUNDS.size-gone.length}개는 남기고 ${gone.length}개를 지워요.`);
+  let n=await pool(gone,sid=>req('DELETE',rows('sounds',sid)),3);log(`소리 ${n}개 지움`);
+  log('파일을 정리해요…');
+  const files=await listAll(`/storage/buckets/${BK}/files`,'files');
+  const fdel=files.filter(f=>!keep.has(f.$id)).map(f=>f.$id);
+  n=await pool(fdel,fid=>req('DELETE',`/storage/buckets/${BK}/files/${encodeURIComponent(fid)}`),3);log(`파일 ${n}개 지움 (남긴 파일 ${files.length-fdel.length}개)`);
+  n=await pool(INBOX.map(i=>i.id),id=>req('DELETE',rows('inbox',id)),3);log(`신청함 ${n}개 비움`);
+  await saveSettings({...SET,epoch:(+SET.epoch||0)+1,next:''});
+  log('끝! 모두의 지도가 새로 시작했어요. 다음 초기화 날짜를 다시 정해둘 수 있어요.');
+  await load();
+ }catch(e){log('멈췄어요: '+e.message+'\n다시 누르면 남은 것부터 이어서 지워요.')}
+ btn.disabled=true;
+});
+start();
+}
+</script>
+</body>
+</html>
