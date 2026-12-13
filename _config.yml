@@ -1,0 +1,2 @@
+# GitHub Pages 설정: 앱 인증 파일(.well-known 폴더)도 사이트에 올라가게 해요.
+include: [".well-known"]

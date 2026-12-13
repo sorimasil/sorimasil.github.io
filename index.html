@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서울 소리 지도</title>
+<meta name="description" content="서울 곳곳의 소리를 지도에 남기고 들어보는 소리 기록 앱">
+<meta name="theme-color" content="#ff4a26">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+/* 카카오 JavaScript 키 (따옴표 안에) */
+window.KAKAO_KEY = '';
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f121a);--ink:light-dark(#161821,#eef0f5);--mute:light-dark(#5d6170,#9ca1b0);--line:light-dark(#e4e4e8,#2a2f3b);--soft:light-dark(#f4f4f6,#1a1e28);--hot:light-dark(#ff4a26,#ff7354)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.d{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;padding-top:24px}
+h1{font-size:clamp(34px,5vw,48px);line-height:1.05;margin:0}
+.sub{margin:6px 0 0;color:var(--mute)}
+.hact{display:flex;gap:10px}
+.btn{height:48px;padding:0 18px;border-radius:24px;border:1.5px solid var(--ink);background:transparent;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none}
+.pri{background:var(--hot);border-color:var(--hot);color:#fff}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:15px;color:var(--mute)}
+.stats b{color:var(--ink)}
+.filt{display:grid;gap:8px;padding-block:16px 12px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-size:15px;font-weight:500;white-space:nowrap}
+.chip em{font-style:normal;color:var(--mute);margin-left:4px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip[aria-pressed=true] em{color:inherit;opacity:.75}
+.chip.van{border-color:var(--hot);color:var(--hot)}
+.chip.van[aria-pressed=true]{background:var(--hot);color:#fff}
+.chip.off{opacity:.5}
+.lab0{font-size:13px;font-weight:700;color:var(--mute);margin-right:4px;align-self:center;flex:none}
+.stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:20px;align-items:start}
+.mapcol{position:relative}
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1}
+.sres{list-style:none;margin:-4px 0 10px;padding:6px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);display:grid;gap:2px}
+.sres button{width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;display:flex;flex-direction:column;min-height:44px}
+.sres button:hover{background:var(--soft)}
+.sres small{color:var(--mute);font-size:13px}
+.sres .none{padding:10px 12px;color:var(--mute)}
+.mapbox{position:relative;height:clamp(380px,62vh,600px);border-radius:18px;overflow:hidden;background:var(--soft);border:1.5px solid var(--line)}
+#kmap{position:absolute;inset:0}
+.placing #kmap{cursor:crosshair}
+.banner{position:absolute;left:12px;right:12px;top:12px;z-index:20;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:500;font-size:15px}
+.banner button{margin-left:auto;flex:none;height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--hot);color:#fff;font-weight:700}
+.mapmsg{position:absolute;inset:0;z-index:5;margin:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);font-size:15px;background:var(--soft)}
+.klab{margin-top:4px;padding:4px 12px;border-radius:14px;background:#161821;color:#fff;font:15px Jua,"Noto Sans KR",sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.kring{position:relative;width:64px;height:64px;pointer-events:none}
+.kring i{position:absolute;inset:14px;border-radius:50%;border:3px solid #ff4a26;animation:ring 1.8s ease-out infinite}
+.kring i:nth-child(2){animation-delay:.6s}
+.kring i:nth-child(3){animation-delay:1.2s}
+@keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(2.4);opacity:0}}
+.ktmp{width:18px;height:18px;border-radius:50%;background:#ff4a26;border:3px solid #fff;box-shadow:0 0 0 6px rgba(255,74,38,.3)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.panel{position:sticky;top:16px;border:1.5px solid var(--line);border-radius:18px;padding:18px;background:var(--bg);max-height:calc(100vh - 32px);overflow-y:auto}
+.ph{display:flex;align-items:flex-start;gap:12px}
+.pgu{margin:0;font-size:14px;color:var(--mute);font-weight:500}
+.pt{font-size:26px;line-height:1.2;margin:2px 0 0}
+.vanish{margin:6px 0 0;color:var(--hot);font-weight:700;font-size:14px}
+.x{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center}
+.x svg{width:20px;height:20px}
+.panel .x{display:none}
+.lab{font-size:14px;font-weight:700;margin:16px 0 0}
+.wrap2{flex-wrap:wrap;overflow:visible;margin-top:8px}
+.viz{position:relative;height:150px;margin-top:14px;border-radius:14px;background:var(--soft);color:var(--mute);overflow:hidden}
+.viz canvas{position:absolute;inset:0;width:100%;height:100%;color:var(--hot)}
+.play{position:absolute;left:12px;bottom:12px;height:48px;border-radius:24px;padding:0 18px 0 14px;background:var(--hot);color:#fff;border:0;font-weight:700;display:flex;align-items:center;gap:8px}
+.play svg{width:20px;height:20px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:14px;border-radius:14px;background:#000;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal>*{flex:0 0 100%;width:100%;height:260px;object-fit:contain;scroll-snap-align:start;background:#000}
+.galnav{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:14px;color:var(--mute)}
+.nb{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:22px;line-height:1}
+audio{display:block;width:100%;margin-top:10px}
+.rt{font-size:20px;margin:14px 0 0;line-height:1.35}
+.rm{margin:2px 0 0;color:var(--mute);font-size:14px}
+.rd{margin:10px 0 0}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.pacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.list{padding-block:28px 48px}
+.list h2{font-size:26px;margin:0 0 12px}
+.list h2 span{font:500 16px "Noto Sans KR",sans-serif;color:var(--mute);margin-left:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.rc{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);width:100%}
+.rc:hover,.rc.on{border-color:var(--ink)}
+.rc .rp{font-size:13px;color:var(--mute)}
+.rc .rp i{font-style:normal;color:var(--hot);font-weight:700;margin-left:4px}
+.rc b{font-size:16px;line-height:1.35}
+.rc .rm{font-size:13px}
+.tg{display:flex;gap:6px;margin-top:6px}
+.tg em{font-style:normal;font-size:13px;padding:1px 8px;border-radius:10px;background:var(--soft)}
+.empty{grid-column:1/-1;color:var(--mute);padding:28px 0;margin:0}
+.foot{padding-bottom:40px;font-size:13px;color:var(--mute)}
+.foot a{color:var(--ink)}
+.ov{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sh{width:min(560px,100%);max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:20px 20px 0 0;padding:16px max(16px,3vw) calc(24px + env(safe-area-inset-bottom,0px))}
+.shh{display:flex;align-items:flex-start;gap:12px;margin-bottom:4px}
+.st{font-size:22px;line-height:1.3;margin:4px 0 0}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;font-size:16px;height:48px}
+textarea{height:auto;padding:12px 14px;resize:vertical}
+input[type=file]{height:auto;padding:12px;border-style:dashed}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.flist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.flist li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:10px;background:var(--soft);font-size:14px}
+.flist li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.flist li b{flex:none;font-size:13px;color:var(--hot)}
+.flist button{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--bg);display:grid;place-items:center}
+.flist svg{width:16px;height:16px}
+label.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;margin:10px 0 0;border-bottom:1px solid var(--line);font-weight:500;font-size:15px}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;padding:0;border:0;border-radius:15px;background:var(--line);position:relative;cursor:pointer}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--hot)}
+.sw input:checked::after{left:23px}
+#f-vanw{margin-top:10px}
+.recbox{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--soft)}
+.rec{flex:none;background:var(--bg);border-color:var(--hot);color:var(--hot)}
+.rec .dot{width:12px;height:12px;border-radius:50%;background:var(--hot)}
+.rec.on{background:var(--hot);color:#fff}
+.rec.on .dot{background:#fff;border-radius:2px}
+.rtime{flex:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lvl{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:var(--hot);transition:width .08s}
+#rprev{margin-top:10px}
+@media(prefers-reduced-motion:reduce){.lvl i{transition:none}}
+.err{color:var(--hot);font-weight:700;font-size:14px;min-height:1.5em;margin:12px 0 4px}
+.full{width:100%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px);min-height:52px;padding:6px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast button{flex:none;height:40px;margin-right:-8px;padding:0 14px;border-radius:10px;border:0;background:var(--hot);color:#fff;font-weight:700}
+@media(min-width:760px){.ov{align-items:center;padding:24px}.sh{border-radius:20px;max-height:90vh}}
+@media(max-width:899px){
+ .stage{grid-template-columns:minmax(0,1fr)}
+ .mapbox{height:60vh;height:60svh;margin-inline:calc(-1*max(16px,4vw));border-radius:0;border-inline:0}
+ .panel{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;max-height:78vh;max-height:78dvh;border-radius:20px 20px 0 0;border:0;box-shadow:0 -10px 30px rgba(0,0,0,.18);padding:16px max(16px,4vw) calc(20px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .25s ease;visibility:hidden}
+ .panel.open{transform:none;visibility:visible}
+ .panel .x{display:grid}
+}
+@media(max-width:600px){.hact{width:100%}.hact .btn{flex:1}.gal>*{height:220px}}
+@media(prefers-reduced-motion:reduce){.kring i{animation:none;opacity:.6}.panel{transition:none}}
+</style>
+</head>
+<body>
+<header class="wrap hd">
+  <div>
+    <h1 class="d">서울 소리 지도</h1>
+    <p class="sub">서울 사람들이 남긴 소리, 사진, 영상을 지도에서 들어봐요.</p>
+  </div>
+  <div class="hact">
+    <button class="btn" id="walk" type="button" aria-pressed="false">소리 산책</button>
+    <button class="btn pri" id="rec" type="button">+ 소리 남기기</button>
+  </div>
+</header>
+<div class="wrap stats" id="stats"></div>
+<div class="wrap filt">
+  <div class="chips" id="ft" role="group" aria-label="시간대"></div>
+  <div class="chips" id="fs" role="group" aria-label="계절"></div>
+</div>
+<main class="wrap stage">
+  <div class="mapcol" id="mapcol">
+    <form class="search" id="sform" role="search">
+      <input id="sq" type="search" placeholder="장소나 주소 검색 (예: 망원시장)" autocomplete="off" aria-label="장소나 주소 검색">
+      <button class="btn" type="submit">검색</button>
+    </form>
+    <ul class="sres" id="sres" hidden></ul>
+    <div class="mapbox" id="mapbox">
+      <div id="kmap" aria-label="카카오 지도"></div>
+      <div class="banner" id="banner" hidden><span id="btxt">지도에서 소리를 남길 위치를 누르거나, 위에서 장소를 검색해요.</span><button id="bcancel" type="button">취소</button></div>
+      <p class="mapmsg" id="mapmsg" hidden></p>
+    </div>
+    <p class="note">예시 기록의 이름과 사연은 지어낸 거예요. 예시 소리는 실제 녹음 대신 합성으로 재현했어요.</p>
+  </div>
+  <aside class="panel" id="panel" aria-label="소리 듣기"></aside>
+</main>
+<section class="wrap list">
+  <h2 class="d" id="lh">서울 전체 기록<span id="cnt"></span></h2>
+  <div class="cards" id="cards"></div>
+</section>
+<footer class="wrap foot">
+  <p>올린 소리, 사진, 영상은 지금은 이 기기에만 저장돼요. <a href="privacy.html">개인정보처리방침</a></p>
+</footer>
+<div class="ov" id="ov" hidden><div class="sh" id="ovb" role="dialog" aria-modal="true" aria-labelledby="ov-t"></div></div>
+<div class="toast" id="toast" role="status" hidden><span id="tmsg"></span><button id="tbtn" type="button" hidden></button></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const XI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+const STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+const TOD=['새벽','아침','낮','저녁','밤'],SEA=['봄','여름','가을','겨울'];
+const PL=[
+ {id:'p3',name:'을지로 인쇄골목',gu:'중구',lat:37.5668,lng:126.9935,vanish:'재개발로 인쇄소들이 골목을 떠나는 중'},
+ {id:'p2',name:'광장시장 빈대떡 골목',gu:'종로구',lat:37.5701,lng:126.9997,vanish:''},
+ {id:'p7',name:'보신각',gu:'종로구',lat:37.5698,lng:126.9834,vanish:''},
+ {id:'p9',name:'조계사',gu:'종로구',lat:37.5740,lng:126.9817,vanish:''},
+ {id:'p4',name:'청계천',gu:'종로구',lat:37.5686,lng:126.9885,vanish:''},
+ {id:'p1',name:'백빈건널목',gu:'용산구',lat:37.5280,lng:126.9660,vanish:''},
+ {id:'p11',name:'여의도 한강공원',gu:'영등포구',lat:37.5265,lng:126.9340,vanish:''},
+ {id:'p5',name:'망원 한강공원',gu:'마포구',lat:37.5575,lng:126.8990,vanish:''},
+ {id:'p6',name:'북한산 우이동 계곡',gu:'강북구',lat:37.6630,lng:127.0110,vanish:''},
+ {id:'p8',name:'강남역 승강장',gu:'강남구',lat:37.4979,lng:127.0276,vanish:''},
+ {id:'p10',name:'올림픽공원',gu:'송파구',lat:37.5207,lng:127.1215,vanish:''}
+];
+const RC=[
+ {id:'r3',place:'p3',title:'인쇄기 돌아가는 골목',who:'을지로토박이',date:'2026-09-08',tod:'낮',sea:'가을',synth:'mill',desc:'인쇄소 사장님 허락을 받고 녹음했어요. 이 골목에 인쇄소가 많이 줄었대요.'},
+ {id:'r2',place:'p2',title:'빈대떡 부치는 소리',who:'시장둘째',date:'2026-01-17',tod:'저녁',sea:'겨울',synth:'sizzle',desc:'녹두 반죽이 기름에 닿는 순간 소리가 제일 커요.'},
+ {id:'r9',place:'p7',title:'제야의 종',who:'종각역3번출구',date:'2026-01-01',tod:'밤',sea:'겨울',synth:'bigbell',desc:'2026년 첫 타종이에요. 사람이 너무 많아서 길 건너편에서 녹음했어요.'},
+ {id:'r11',place:'p9',title:'연등 아래 풍경 소리',who:'인사동산책',date:'2026-05-21',tod:'낮',sea:'봄',synth:'chime',desc:'처마 끝 풍경은 바람이 불 때만 울려서 한참 기다렸어요.'},
+ {id:'r4',place:'p4',title:'점심시간 청계천 물소리',who:'광화문직장인',date:'2026-07-02',tod:'낮',sea:'여름',synth:'stream',desc:'돌다리 옆에 앉으면 차 소리가 물소리에 묻혀요.'},
+ {id:'r1',place:'p1',title:'퇴근길 건널목 땡땡',who:'이촌동주민',date:'2026-10-14',tod:'저녁',sea:'가을',synth:'crossing',desc:'열차가 지나갈 때마다 울리는 소리가 동네 시계 같아요.'},
+ {id:'r13',place:'p11',title:'유람선 지나간 뒤 물결',who:'여의도러너',date:'2026-08-15',tod:'저녁',sea:'여름',synth:'stream',desc:'유람선이 지나가고 나면 물결이 계단까지 밀려와요.'},
+ {id:'r5',place:'p5',title:'한강 겨울 바람',who:'망원동자전거',date:'2026-01-24',tod:'아침',sea:'겨울',synth:'wind',desc:'영하 10도 아침이라 한강에 바람 소리만 있었어요.'},
+ {id:'r6',place:'p5',title:'가을밤 풀벌레',who:'망원동자전거',date:'2026-09-12',tod:'밤',sea:'가을',synth:'cricket',desc:'같은 자리, 여덟 달 뒤 밤이에요. 풀숲에서 귀뚜라미가 울어요.'},
+ {id:'r7',place:'p6',title:'새벽 계곡 새소리',who:'우이동등산',date:'2026-04-26',tod:'새벽',sea:'봄',synth:'sparrow',desc:'해 뜨기 전 계곡 입구. 새들이 먼저 일어나 있어요.'},
+ {id:'r8',place:'p6',title:'산속 소나기',who:'우이동등산',date:'2026-07-19',tod:'낮',sea:'여름',synth:'rain',desc:'정자 아래로 피해서 소나기 지나가는 소리를 담았어요.'},
+ {id:'r10',place:'p8',title:'퇴근길 2호선',who:'역삼동출근러',date:'2026-11-20',tod:'저녁',sea:'가을',synth:'subway',desc:'열차가 들어오기 전에 바람이 먼저 불어요.'},
+ {id:'r12',place:'p10',title:'한여름 올림픽공원 매미',who:'방이동주민',date:'2026-08-09',tod:'낮',sea:'여름',synth:'cicada',desc:'나무 그늘 벤치에 앉으면 매미 소리밖에 안 들려요.'}
+];
+let UP=[],UR=[],saved=false,cur=null,raf=0,walk=null,files=[],lastFocus=null,tt=0,SR=[];
+let cleanupRec=null;
+let K=null,map=null,clusterer=null,geocoder=null,places=null,label=null,rings=null,tmp=null;
+const MK=new Map(),PIN={},BL=new Map(),URLS=new Map();
+const S={tod:'all',sea:'all',van:false,sel:'p3',rec:'r3',placing:false};
+const mq=matchMedia('(max-width: 899px)');
+const now=new Date(),pad=n=>String(n).padStart(2,'0');
+const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const todNow=()=>{const h=new Date().getHours();return h<6?'새벽':h<11?'아침':h<17?'낮':h<20?'저녁':'밤'};
+const seaOf=d=>{const m=+String(d).split('-')[1];return m>=3&&m<=5?'봄':m>=6&&m<=8?'여름':m>=9&&m<=11?'가을':'겨울'};
+const fdate=d=>{const [y,m,dd]=String(d).split('-').map(Number);return `${y}년 ${m}월 ${dd}일`};
+const md=d=>{const [,m,dd]=String(d).split('-').map(Number);return `${m}/${dd}`};
+const allP=()=>PL.concat(UP),allR=()=>RC.concat(UR);
+const pOf=id=>allP().find(p=>p.id===id),rOf=id=>allR().find(r=>r.id===id);
+const recsAt=pid=>allR().filter(r=>r.place===pid).sort((a,b)=>a.date<b.date?1:-1);
+const ok=r=>(S.tod==='all'||r.tod===S.tod)&&(S.sea==='all'||r.sea===S.sea)&&(!S.van||!!(pOf(r.place)||{}).vanish);
+const order=(a,b)=>{const P=allP(),i=P.findIndex(p=>p.id===a.place)-P.findIndex(p=>p.id===b.place);return i||(a.date<b.date?1:-1)};
+const hasSound=r=>!!r.synth||(r.media||[]).some(m=>m.type==='audio'||m.type==='video');
+const nick=()=>{try{return localStorage.getItem('seoul-nick')||'서울 시민'}catch(e){return '서울 시민'}};
+const blobURL=k=>{if(URLS.has(k))return URLS.get(k);const b=BL.get(k);if(!b)return '';const u=URL.createObjectURL(b);URLS.set(k,u);return u};
+
+/* ---------- 카카오맵 ---------- */
+const KEY=String(window.KAKAO_KEY||'').trim();
+function mapFail(msg){const el=$('#mapmsg');el.textContent=msg;el.hidden=false}
+function loadSDK(){
+ if(!KEY){mapFail('지도를 준비하는 중이에요.');return}
+ if(navigator.onLine===false){mapFail('인터넷에 연결되면 지도가 떠요.');window.addEventListener('online',()=>location.reload(),{once:true});return}
+ const s=document.createElement('script');let done=false;
+ const fail=m=>{if(done)return;done=true;clearTimeout(timer);mapFail(m)};
+ const timer=setTimeout(()=>fail('지도를 불러오지 못했어요. 잠시 뒤에 다시 열어봐요.'),12000);
+ s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(KEY)+'&libraries=services,clusterer&autoload=false';
+ s.onerror=()=>fail('지도를 불러오지 못했어요. 잠시 뒤에 다시 열어봐요.');
+ s.onload=()=>{if(!(window.kakao&&kakao.maps&&kakao.maps.load)){fail('지도를 불러오지 못했어요.');return}kakao.maps.load(()=>{if(done)return;done=true;clearTimeout(timer);try{initMap()}catch(x){mapFail('지도를 불러오지 못했어요.')}})};
+ document.head.appendChild(s);
+}
+function pinImg(kind){
+ if(PIN[kind])return PIN[kind];
+ const fill=kind==='s'?'#ff4a26':kind==='d'?'#a3a8b6':'#191c27';
+ const ring=kind==='v'?'<circle cx="22" cy="24" r="21" fill="none" stroke="#ff4a26" stroke-width="2.5" stroke-dasharray="5 4"/>':'';
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="44" height="58" viewBox="0 0 44 58">${ring}<path d="M22 55C22 55 5 36 5 24a17 17 0 1 1 34 0C39 36 22 55 22 55z" fill="${fill}" stroke="#fff" stroke-width="3"/><path d="M14.5 22v4M18.5 19v10M22.5 21v6M26.5 18v12M30.5 22v4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`;
+ return PIN[kind]=new K.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),new K.Size(44,58),{offset:new K.Point(22,56)});
+}
+function initMap(){
+ K=kakao.maps;
+ map=new K.Map($('#kmap'),{center:new K.LatLng(37.5565,126.988),level:8});
+ map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+ clusterer=new K.MarkerClusterer({map,averageCenter:true,minLevel:5,gridSize:60,styles:[{width:'46px',height:'46px',background:'rgba(255,74,38,.92)',borderRadius:'23px',color:'#fff',textAlign:'center',fontWeight:'bold',fontSize:'16px',lineHeight:'46px'}]});
+ geocoder=new K.services.Geocoder();places=new K.services.Places();
+ label=new K.CustomOverlay({xAnchor:.5,yAnchor:0,zIndex:6});
+ rings=new K.CustomOverlay({xAnchor:.5,yAnchor:1,zIndex:1,content:'<div class="kring"><i></i><i></i><i></i></div>'});
+ tmp=new K.CustomOverlay({xAnchor:.5,yAnchor:.5,zIndex:3,content:'<div class="ktmp"></div>'});
+ K.event.addListener(map,'click',e=>onMapClick(e.latLng));
+ syncMarkers();
+ new ResizeObserver(()=>map.relayout()).observe($('#kmap'));
+}
+function syncMarkers(){
+ if(!map)return;
+ const P=allP(),ids=new Set(P.map(p=>p.id)),add=[];
+ for(const [id,m] of MK)if(!ids.has(id)){clusterer.removeMarker(m);MK.delete(id)}
+ for(const p of P){
+  let m=MK.get(p.id);
+  if(!m){m=new K.Marker({position:new K.LatLng(p.lat,p.lng),title:p.name,clickable:true});K.event.addListener(m,'click',()=>onPin(p.id));MK.set(p.id,m);add.push(m)}
+  const has=recsAt(p.id).some(ok),sel=p.id===S.sel;
+  m.setImage(pinImg(sel?'s':!has?'d':p.vanish?'v':'n'));m.setZIndex(sel?10:has?2:1);
+ }
+ if(add.length)clusterer.addMarkers(add);
+ const sp=pOf(S.sel);
+ if(sp){label.setContent(`<div class="klab">${esc(sp.name)}</div>`);label.setPosition(new K.LatLng(sp.lat,sp.lng));label.setMap(map)}else label.setMap(null);
+ const pr=cur&&rOf(cur.recId),pp=pr&&pOf(pr.place);
+ if(pp){rings.setPosition(new K.LatLng(pp.lat,pp.lng));rings.setMap(map)}else rings.setMap(null);
+}
+function focusPlace(p){if(!map||!p)return;const pos=new K.LatLng(p.lat,p.lng);if(map.getLevel()>4)map.setLevel(4,{anchor:pos});map.panTo(pos)}
+function region(lat,lng,cb){
+ if(!geocoder){cb('');return}
+ geocoder.coord2RegionCode(lng,lat,(res,st)=>{let g='';if(st===K.services.Status.OK&&res&&res.length){const r=res.find(x=>x.region_type==='H')||res[0];g=r.region_1depth_name==='서울특별시'?r.region_2depth_name:`${r.region_1depth_name} ${r.region_2depth_name}`.trim()}cb(g)});
+}
+function showTmp(lat,lng){if(!tmp)return;tmp.setPosition(new K.LatLng(lat,lng));tmp.setMap(map)}
+function onPin(pid){
+ if(S.placing){stopPlacing();openForm({place:pid});return}
+ const L=recsAt(pid),r=L.find(ok)||L[0];select(pid,r&&r.id,true,false,true);
+}
+function onMapClick(ll){
+ if(!S.placing)return;
+ const lat=ll.getLat(),lng=ll.getLng();stopPlacing();showTmp(lat,lng);
+ region(lat,lng,gu=>openForm({lat,lng,gu}));
+}
+
+/* ---------- 소리 합성 ---------- */
+let AC=null,NB=null;
+function ctx(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}
+function noise(c){if(!NB){NB=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=c.createBufferSource();s.buffer=NB;s.loop=true;return s}
+function bell(c,out,t,f,parts,dec,vol){for(const [r,a] of parts){const o=c.createOscillator(),g=c.createGain(),d=dec/(r*.6+.4);o.frequency.value=f*r;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*a,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}}
+function burst(c,out,t,f,q,dur,vol){const s=noise(c),b=c.createBiquadFilter(),g=c.createGain();b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(b).connect(g).connect(out);s.start(t,Math.random()*1.5);s.stop(t+dur+.02)}
+function thump(c,out,t,v){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g).connect(out);o.start(t);o.stop(t+.17)}
+function blip(c,out,t,f0,f1,dur,vol){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.02)}
+function hum(c,R,type,f,q,vol){const n=R.add(noise(c)),b=c.createBiquadFilter(),g=c.createGain();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;g.gain.value=vol;n.connect(b).connect(g).connect(R.out);n.start(0,Math.random()*1.5);return {b,g}}
+function lfo(c,R,param,rate,depth,type){const o=R.add(c.createOscillator()),g=c.createGain();o.type=type||'sine';o.frequency.value=rate;g.gain.value=depth;o.connect(g).connect(param);o.start()}
+function ramp(c,p,v,d){const t=c.currentTime;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+d)}
+function panOut(c,R,v){if(!c.createStereoPanner)return R.out;const p=c.createStereoPanner();p.pan.value=v;p.connect(R.out);return p}
+const SYN={
+ bigbell(c,R){hum(c,R,'bandpass',420,.6,.06);const hit=()=>bell(c,R.out,c.currentTime+.05,92,[[1,1],[2,.55],[2.4,.4],[3,.3],[4.2,.2],[5.4,.12]],8,.32);hit();R.every(hit,9000)},
+ crossing(c,R){let k=0;hum(c,R,'lowpass',160,0,.3);const hit=()=>bell(c,R.out,c.currentTime+.02,k++%2?880:1047,[[1,1],[2.01,.45],[2.76,.3],[5.4,.12]],.55,.22);hit();R.every(hit,420)},
+ stream(c,R){const a=hum(c,R,'bandpass',700,.7,.4),b=hum(c,R,'bandpass',2300,1.1,.2);lfo(c,R,a.g.gain,.23,.15);lfo(c,R,b.g.gain,.37,.1);R.rnd(()=>{const f=450+Math.random()*700;blip(c,R.out,c.currentTime+.01,f,f*1.9,.05+Math.random()*.03,.1)},70,280)},
+ cicada(c,R){for(const [f,r,s] of [[5200,38,.1],[4300,46,.17]]){const h=hum(c,R,'bandpass',f,3,.28);lfo(c,R,h.g.gain,r,.26,'square');lfo(c,R,h.g.gain,s,.1)}},
+ sparrow(c,R){hum(c,R,'lowpass',380,0,.1);R.rnd(()=>{const k=2+Math.floor(Math.random()*4),base=3000+Math.random()*1600,out=panOut(c,R,Math.random()*1.6-.8);let t=c.currentTime+.02;for(let i=0;i<k;i++){const d=.05+Math.random()*.06,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(base,t);o.frequency.linearRampToValueAtTime(base*1.35,t+d*.4);o.frequency.linearRampToValueAtTime(base*.88,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02);t+=d+.03+Math.random()*.06}},300,1400)},
+ rain(c,R){hum(c,R,'highpass',500,0,.2);R.rnd(()=>burst(c,R.out,c.currentTime+.01,1800+Math.random()*5000,1.2,.02,.25+Math.random()*.25),15,60);R.rnd(()=>blip(c,R.out,c.currentTime+.01,1500,700,.07,.14),600,1300)},
+ school(c,R){const N=[659.3,523.3,587.3,392,392,587.3,659.3,523.3];const go=()=>{const t=c.currentTime+.05;N.forEach((f,i)=>bell(c,R.out,t+i*.62+(i>3?.45:0),f,[[1,1],[2,.25],[3,.1]],1.8,.2))};go();R.every(go,8400);hum(c,R,'bandpass',600,.5,.04)},
+ mill(c,R){const o=R.add(c.createOscillator()),lp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=52;lp.type='lowpass';lp.frequency.value=260;g.gain.value=.26;o.connect(lp).connect(g).connect(R.out);o.start();lfo(c,R,g.gain,3.2,.14);const h=hum(c,R,'bandpass',1600,.8,.11);lfo(c,R,h.g.gain,6.4,.07);R.rnd(()=>bell(c,R.out,c.currentTime+.01,500+Math.random()*90,[[1,1],[2.4,.6],[4.1,.3]],.25,.12),1400,3400)},
+ subway(c,R){const h=hum(c,R,'lowpass',200,0,.03);const go=()=>{const t=c.currentTime,g=h.g.gain,f=h.b.frequency;g.cancelScheduledValues(t);g.setValueAtTime(.03,t);g.linearRampToValueAtTime(.75,t+6);g.linearRampToValueAtTime(.55,t+8);g.linearRampToValueAtTime(.03,t+11);f.cancelScheduledValues(t);f.setValueAtTime(140,t);f.linearRampToValueAtTime(650,t+6);f.linearRampToValueAtTime(200,t+11);for(let i=0;i<11;i++){const tt=t+1.5+i*.55,v=.06+.24*Math.min(1,i/6);thump(c,R.out,tt,v);thump(c,R.out,tt+.12,v*.8)}const o=c.createOscillator(),sg=c.createGain();o.frequency.setValueAtTime(2300,t+7);o.frequency.linearRampToValueAtTime(2050,t+9.5);sg.gain.setValueAtTime(.0001,t+7);sg.gain.exponentialRampToValueAtTime(.045,t+7.5);sg.gain.exponentialRampToValueAtTime(.0001,t+9.6);o.connect(sg).connect(R.out);o.start(t+7);o.stop(t+9.7)};go();R.every(go,12500)},
+ cricket(c,R){hum(c,R,'lowpass',300,0,.05);for(const [f,pan,off] of [[4500,-.5,0],[4150,.5,.23]]){const o=R.add(c.createOscillator()),g=c.createGain();o.frequency.value=f;g.gain.value=0;o.connect(g).connect(panOut(c,R,pan));o.start();const chirp=()=>{const t=c.currentTime+.03+off;for(let i=0;i<3;i++){const s=t+i*.045;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.08,s+.008);g.gain.linearRampToValueAtTime(0,s+.026)}};chirp();R.every(chirp,560+off*200)}},
+ wind(c,R){const a=hum(c,R,'bandpass',500,1.2,.5),b=hum(c,R,'bandpass',1100,14,.22);R.rnd(()=>{const d=1.5+Math.random()*2.5;ramp(c,a.b.frequency,300+Math.random()*700,d);ramp(c,a.g.gain,.2+Math.random()*.6,d);ramp(c,b.b.frequency,800+Math.random()*900,d)},1500,4000)},
+ chime(c,R){hum(c,R,'lowpass',500,0,.06);const F=[1568,1760,2093,2349,2637];R.rnd(()=>{const k=1+Math.floor(Math.random()*3);for(let i=0;i<k;i++)bell(c,R.out,c.currentTime+.02+i*.13,F[Math.floor(Math.random()*5)],[[1,1],[2.76,.35],[5.4,.15]],2.4,.11)},600,2000)},
+ sizzle(c,R){hum(c,R,'highpass',2600,0,.13);const m=hum(c,R,'bandpass',480,1.4,.08);R.rnd(()=>burst(c,R.out,c.currentTime+.005,3000+Math.random()*5000,2,.008,.3),10,45);R.rnd(()=>ramp(c,m.g.gain,.03+Math.random()*.13,.3),250,600)}
+};
+function play(r){
+ const c=ctx();if(!c){toast('이 브라우저에선 소리를 재생할 수 없어요');return}
+ stopSound(true);
+ const t=c.currentTime,m=c.createGain(),cp=c.createDynamicsCompressor(),an=c.createAnalyser();
+ m.gain.setValueAtTime(0,t);m.gain.linearRampToValueAtTime(.85,t+.5);an.fftSize=512;m.connect(cp).connect(an).connect(c.destination);
+ const R={src:[],tm:[],out:m};
+ R.add=n=>{R.src.push(n);return n};
+ R.every=(f,ms)=>{R.tm.push(setInterval(f,ms))};
+ R.rnd=(f,a,b)=>{const go=()=>{f();R.tm.push(setTimeout(go,a+Math.random()*(b-a)))};go()};
+ try{SYN[r.synth](c,R)}catch(e){}
+ cur={recId:r.id,an,stop(){R.tm.forEach(x=>{clearTimeout(x);clearInterval(x)});const tt=c.currentTime;m.gain.cancelScheduledValues(tt);m.gain.setValueAtTime(m.gain.value,tt);m.gain.linearRampToValueAtTime(0,tt+.25);setTimeout(()=>{R.src.forEach(s=>{try{s.stop()}catch(e){}});m.disconnect()},320)}};
+ cur.auto=setTimeout(()=>{if(cur&&cur.recId===r.id&&!walk)stopSound()},45000);
+ syncMarkers();updPlay();cancelAnimationFrame(raf);drawViz();
+}
+function stopSound(quiet){if(!cur)return;clearTimeout(cur.auto);cur.stop();cur=null;cancelAnimationFrame(raf);if(!quiet){syncMarkers();updPlay();drawViz()}}
+function updPlay(){const b=$('#play');if(!b)return;const on=cur&&cur.recId===S.rec;b.innerHTML=on?STOP+'멈추기':PLAY+'듣기';b.setAttribute('aria-pressed',String(!!on))}
+function drawViz(){
+ const cv=$('#cv');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+ const dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ const live=!!(cur&&cur.recId===S.rec),n=Math.max(16,Math.floor(W/7)),bw=W/n;let vals;
+ if(live){const a=new Uint8Array(cur.an.frequencyBinCount);cur.an.getByteFrequencyData(a);vals=Array.from({length:n},(_,i)=>a[Math.floor(Math.pow(i/n,1.5)*a.length*.8)]/255)}
+ else{let h=7;for(const ch of String(S.rec))h=(h*31+ch.charCodeAt(0))%2147483647;vals=Array.from({length:n},(_,i)=>{h=h*16807%2147483647;return .12+.55*Math.abs(Math.sin(i*.33+h%5))*(.4+.6*h/2147483647)})}
+ g.fillStyle=live?getComputedStyle(cv).color:getComputedStyle(cv.parentNode).color;g.globalAlpha=live?1:.45;
+ vals.forEach((v,i)=>{const bh=Math.max(3,v*(H-20));g.fillRect(i*bw+1,(H-bh)/2,Math.max(1,bw-2),bh)});
+ if(live)raf=requestAnimationFrame(drawViz);
+}
+
+/* ---------- 패널, 목록, 필터 ---------- */
+function renderPanel(){
+ const pn=$('#panel'),p=pOf(S.sel);
+ if(!p){pn.innerHTML='<p class="hint">지도에서 핀을 골라 소리를 들어봐요.</p>';return}
+ const L=recsAt(p.id);let r=rOf(S.rec);if(!r||r.place!==p.id){r=L.find(ok)||L[0];S.rec=r?r.id:null}
+ if(!r){pn.innerHTML='<p class="hint">이 자리엔 아직 기록이 없어요.</p>';return}
+ const vis=(r.media||[]).filter(m=>m.type!=='audio'),aud=(r.media||[]).filter(m=>m.type==='audio');
+ let media='';
+ if(vis.length){media=`<div class="gal" id="gal" tabindex="0" aria-label="사진과 영상">${vis.map(m=>{const u=esc(blobURL(m.key));return m.type==='video'?`<video src="${u}" controls playsinline preload="metadata"></video>`:`<img src="${u}" alt="${esc(r.title)}">`}).join('')}</div>${vis.length>1?`<div class="galnav"><button class="nb" type="button" data-g="-1" aria-label="이전">‹</button><span id="gi">1 / ${vis.length}</span><button class="nb" type="button" data-g="1" aria-label="다음">›</button></div>`:''}`}
+ else media=`<div class="viz"><canvas id="cv" aria-hidden="true"></canvas>${r.synth?'<button class="play" id="play" type="button"></button>':''}</div>`;
+ media+=aud.map(m=>`<audio controls preload="metadata" src="${esc(blobURL(m.key))}"></audio>`).join('');
+ pn.innerHTML=`<div class="ph"><div><p class="pgu">${esc(p.gu||'')}</p><h2 class="pt d">${esc(p.name)}</h2>${p.vanish?`<p class="vanish">곧 사라지는 소리 · ${esc(p.vanish)}</p>`:''}</div><button class="x" id="pclose" type="button" aria-label="닫기">${XI}</button></div>
+ ${L.length>1?`<p class="lab">같은 자리, 다른 시간 · 기록 ${L.length}개</p><div class="chips wrap2" id="rtabs">${L.map(x=>`<button class="chip${ok(x)?'':' off'}" type="button" data-r="${esc(x.id)}" aria-pressed="${x.id===r.id}">${esc(x.sea)} ${esc(x.tod)}<em>${md(x.date)}</em></button>`).join('')}</div>`:''}
+ ${media}
+ <h3 class="rt">${esc(r.title)}</h3>
+ <p class="rm">${esc(r.who)} · ${fdate(r.date)} · ${esc(r.sea)} ${esc(r.tod)}</p>
+ ${r.desc?`<p class="rd">${esc(r.desc)}</p>`:''}
+ ${r.synth?'<p class="hint">예시 기록의 소리는 실제 녹음 대신 합성으로 재현했어요.</p>':''}
+ <div class="pacts"><button class="btn" id="addhere" type="button">+ 이 자리에 소리 남기기</button>${String(r.id).startsWith('u')?'<button class="btn" id="delrec" type="button">기록 지우기</button>':''}</div>`;
+ const pb=$('#play');if(pb)pb.addEventListener('click',()=>{if(cur&&cur.recId===r.id){if(walk)stopWalk();else stopSound()}else{if(walk)stopWalk();play(r)}});
+ updPlay();
+ $('#pclose').addEventListener('click',closePanel);
+ const tabs=$('#rtabs');if(tabs)tabs.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)select(p.id,b.dataset.r,false,false,true)});
+ $('#addhere').addEventListener('click',()=>openForm({place:p.id}));
+ const del=$('#delrec');if(del)del.addEventListener('click',()=>delRec(r.id));
+ const gal=$('#gal');
+ if(gal){const g2=d=>gal.scrollBy({left:d*gal.clientWidth,behavior:'smooth'});pn.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>g2(+b.dataset.g)));gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight')g2(1);if(e.key==='ArrowLeft')g2(-1)});const gi=$('#gi');if(gi)gal.addEventListener('scroll',()=>{gi.textContent=`${Math.round(gal.scrollLeft/gal.clientWidth)+1} / ${vis.length}`})}
+ requestAnimationFrame(()=>{cancelAnimationFrame(raf);drawViz()});
+}
+function renderList(){
+ const L=allR().filter(ok).sort(order);
+ $('#cnt').textContent=L.length+'개';
+ $('#cards').innerHTML=L.length?L.map(r=>{
+  const p=pOf(r.place)||{name:'',gu:''},M=r.media||[],im=M.filter(m=>m.type==='image').length,vd=M.filter(m=>m.type==='video').length;
+  const tags=[r.synth||M.some(m=>m.type==='audio')?'소리':'',im?'사진 '+im:'',vd?'영상 '+vd:''].filter(Boolean);
+  return `<button class="rc${r.id===S.rec?' on':''}" type="button" data-r="${esc(r.id)}"><span class="rp">${esc(p.gu||'')} · ${esc(p.name)}${p.vanish?'<i>곧 사라짐</i>':''}</span><b>${esc(r.title)}</b><span class="rm">${esc(r.sea)} ${esc(r.tod)} · ${md(r.date)} · ${esc(r.who)}</span><span class="tg">${tags.map(t=>`<em>${t}</em>`).join('')}</span></button>`;
+ }).join(''):'<p class="empty">조건에 맞는 기록이 없어요. 시간대나 계절을 바꿔봐요.</p>';
+}
+function renderFilters(){
+ const R=allR(),cnt=(k,v)=>R.filter(r=>r[k]===v).length;
+ $('#ft').innerHTML='<span class="lab0">시간대</span>'+['all',...TOD].map(t=>`<button class="chip" type="button" data-t="${t}" aria-pressed="${S.tod===t}">${t==='all'?'전체':t}${t==='all'?'':`<em>${cnt('tod',t)}</em>`}</button>`).join('');
+ $('#fs').innerHTML='<span class="lab0">계절</span>'+['all',...SEA].map(t=>`<button class="chip" type="button" data-s="${t}" aria-pressed="${S.sea===t}">${t==='all'?'전체':t}${t==='all'?'':`<em>${cnt('sea',t)}</em>`}</button>`).join('')+`<button class="chip van" type="button" id="fv" aria-pressed="${S.van}">곧 사라지는 소리만</button>`;
+}
+function renderStats(){const P=allP(),R=allR(),g=new Set(P.filter(p=>recsAt(p.id).length).map(p=>p.gu));$('#stats').innerHTML=`<span>소리가 있는 구 <b>${g.size}</b>곳</span><span>장소 <b>${P.length}</b>곳</span><span>기록 <b>${R.length}</b>개</span><span>곧 사라지는 소리 <b>${P.filter(p=>p.vanish).length}</b>곳</span>`}
+function renderAll(){renderStats();renderFilters();syncMarkers();renderPanel();renderList()}
+function refilter(){renderFilters();syncMarkers();renderList();renderPanel()}
+function select(pid,rid,open,fromWalk,stay){
+ if(walk&&!fromWalk)stopWalk();
+ if(cur&&cur.recId!==rid&&!fromWalk)stopSound(true);
+ S.sel=pid;S.rec=rid||null;
+ if(!stay)focusPlace(pOf(pid));
+ syncMarkers();renderList();renderPanel();
+ if(open&&mq.matches){lastFocus=document.activeElement;$('#panel').classList.add('open')}
+}
+function closePanel(){$('#panel').classList.remove('open');if(walk)stopWalk();if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true})}
+
+/* ---------- 소리 산책 ---------- */
+function startWalk(){
+ const L=allR().filter(ok).filter(hasSound).sort(order);
+ if(!L.length){toast('들을 수 있는 기록이 없어요');return}
+ if(!ctx()){toast('이 브라우저에선 소리를 재생할 수 없어요');return}
+ walk={L,i:0,t:0};$('#walk').setAttribute('aria-pressed','true');$('#walk').textContent='산책 멈추기';
+ const next=()=>{
+  if(!walk)return;
+  if(walk.i>=walk.L.length){stopWalk();toast('소리 산책이 끝났어요');return}
+  const r=walk.L[walk.i++];select(r.place,r.id,true,true);
+  if(r.synth)play(r);else{stopSound(true);const el=$('#panel audio, #panel video');if(el)el.play().catch(()=>{})}
+  toast(`소리 산책 ${walk.i} / ${walk.L.length} · ${r.title}`);
+  walk.t=setTimeout(next,11000);
+ };
+ next();
+}
+function stopWalk(){if(!walk)return;clearTimeout(walk.t);walk=null;$('#walk').setAttribute('aria-pressed','false');$('#walk').textContent='소리 산책';stopSound();document.querySelectorAll('#panel audio, #panel video').forEach(m=>{try{m.pause()}catch(e){}})}
+
+/* ---------- 저장 ---------- */
+const DB={d:null,
+ open(){return new Promise((res,rej)=>{try{const q=indexedDB.open('seoul-sound-kakao',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.d=q.result;res()};q.onerror=()=>rej(q.error)}catch(e){rej(e)}})},
+ tx(mode,fn){return new Promise((res,rej)=>{const t=this.d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+ get(k){return this.tx('readonly',s=>s.get(k))},put(k,v){return this.tx('readwrite',s=>s.put(v,k))},del(k){return this.tx('readwrite',s=>s.delete(k))}};
+const persist=()=>saved?DB.put('meta',{places:UP,recs:UR}).catch(()=>{}):Promise.resolve();
+async function boot(){
+ try{await DB.open();const m=await DB.get('meta');if(m&&Array.isArray(m.places)&&Array.isArray(m.recs)){UP=m.places.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));UR=m.recs;for(const r of UR)for(const x of r.media||[]){const b=await DB.get('b:'+x.key);if(b)BL.set(x.key,b)}}saved=true}catch(e){saved=false}
+ renderAll();
+}
+
+/* ---------- 기록 남기기 ---------- */
+function openOv(html,after){const ov=$('#ov');if(ov.hidden)lastFocus=document.activeElement;$('#ovb').innerHTML=html;ov.hidden=false;document.body.style.overflow='hidden';$('#ovb').scrollTop=0;if(after)after();const f=$('#ovb [data-close]');if(f)f.focus({preventScroll:true})}
+function closeOv(){if(cleanupRec){cleanupRec();cleanupRec=null}$('#ov').hidden=true;document.body.style.overflow='';if(tmp)tmp.setMap(null);if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true})}
+const kind=f=>/^audio\//.test(f.type)?'audio':/^video\//.test(f.type)?'video':/^image\//.test(f.type)?'image':'';
+const KN={audio:'소리',video:'영상',image:'사진'};
+const size=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
+function openForm(o){
+ files=[];const p=o.place?pOf(o.place):null,gname=p?p.gu:(o.gu||'');
+ openOv(`<div class="shh"><h2 class="st d" id="ov-t">${p?esc(p.name)+'에 소리 남기기':'새 장소에 소리 남기기'}</h2><button class="x" type="button" data-close aria-label="닫기">${XI}</button></div>
+ ${p?'<p class="hint">같은 자리에 다른 시간, 다른 계절의 소리를 더해요.</p>':`<p class="hint">${gname?esc(gname)+'의 ':''}고른 자리에 새 핀이 생겨요.</p>`}
+ <form id="ff" novalidate>
+ ${p?'':`<label for="f-place">장소 이름</label><input id="f-place" maxlength="24" autocomplete="off" placeholder="예: 망원시장 입구" value="${esc(o.name||'')}">`}
+ <p class="lab">여기서 바로 녹음하기</p>
+ <div class="recbox" id="recbox"><button class="btn rec" type="button" id="recbtn" aria-pressed="false"><span class="dot"></span>녹음 시작</button><span class="rtime" id="rtime">0:00</span><span class="lvl" aria-hidden="true"><i id="rlevel"></i></span></div>
+ <audio id="rprev" controls hidden></audio>
+ <p class="hint" id="rhint">누르면 마이크 권한을 물어봐요. 주변 소리가 그대로 담기게 잡음 제거는 껐어요. 최대 3분까지 녹음돼요.</p>
+ <label for="f-files">또는 파일 올리기 (소리, 사진, 영상)</label>
+ <input id="f-files" type="file" accept="audio/*,video/*,image/*" multiple>
+ <ul class="flist" id="f-list"></ul>
+ <p class="hint">녹음이나 영상 중 하나는 꼭 넣어요. 사진은 여러 장 넣을 수 있어요. 파일 하나에 100MB까지예요.</p>
+ <label for="f-title">제목</label><input id="f-title" maxlength="40" autocomplete="off" placeholder="예: 비 오는 날 시장 천막 소리">
+ <div class="two"><div><label for="f-date">날짜</label><input id="f-date" type="date" value="${today}" max="${today}"></div><div><label for="f-who">이름</label><input id="f-who" maxlength="16" autocomplete="off" value="${esc(nick())}"></div></div>
+ <div class="two"><div><label for="f-tod">시간대</label><select id="f-tod">${TOD.map(t=>`<option${t===todNow()?' selected':''}>${t}</option>`).join('')}</select></div><div><label for="f-sea">계절</label><select id="f-sea">${SEA.map(t=>`<option${t===seaOf(today)?' selected':''}>${t}</option>`).join('')}</select></div></div>
+ <label for="f-desc">사연</label><textarea id="f-desc" maxlength="300" rows="3" placeholder="어떤 소리인지, 왜 남기고 싶었는지 적어요"></textarea>
+ ${p?'':'<label class="sw">곧 사라지는 소리예요<input type="checkbox" id="f-van"></label><input id="f-vanw" maxlength="40" autocomplete="off" placeholder="언제, 왜 사라지나요? 예: 2027년 재개발" hidden>'}
+ <p class="err" id="f-err" role="alert"></p>
+ <button class="btn pri full" type="submit">지도에 남기기</button>
+ <p class="hint">${saved?'지금은 올린 파일이 이 기기의 브라우저에만 저장돼요.':'이 브라우저에선 저장이 안 돼서 새로고침하면 올린 기록이 사라져요.'}</p>
+ </form>`,()=>{
+  const fi=$('#f-files'),er=$('#f-err'),fv=$('#f-van');
+  const list=()=>{$('#f-list').innerHTML=files.map((f,i)=>`<li><b>${KN[kind(f)]}</b><span>${esc(f.name)}</span><small>${size(f.size)}</small><button type="button" data-i="${i}" aria-label="${esc(f.name)} 빼기">${XI}</button></li>`).join('')};
+  const rb=$('#recbtn'),rt=$('#rtime'),rl=$('#rlevel'),rp=$('#rprev'),rh=$('#rhint'),MAX=180;let rec=null;
+  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+  const canRec=!!(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+  if(!canRec){$('#recbox').hidden=true;rh.textContent='이 브라우저에선 바로 녹음이 안 돼요. 휴대폰 녹음 앱으로 녹음한 파일을 아래에서 올려요.'}
+  const pickType=()=>['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x))||'';
+  const idle=label=>{rb.classList.remove('on');rb.setAttribute('aria-pressed','false');rb.innerHTML='<span class="dot"></span>'+label;rl.style.width='0'};
+  async function startRec(){
+   er.textContent='';if(walk)stopWalk();stopSound();
+   let stream;
+   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+   catch(x){er.textContent=x&&x.name==='NotAllowedError'?'마이크 권한을 허용해야 녹음할 수 있어요. 브라우저 설정에서 이 사이트의 마이크를 허용해줘요.':'마이크를 켤 수 없어요. 다른 앱이 마이크를 쓰고 있는지 확인해요.';return}
+   if($('#ov').hidden){stream.getTracks().forEach(k=>k.stop());return}
+   const type=pickType();let mr;
+   try{mr=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(x){stream.getTracks().forEach(k=>k.stop());er.textContent='이 브라우저에선 녹음이 안 돼요. 녹음 앱으로 녹음한 파일을 올려요.';return}
+   const R={mr,stream,chunks:[],t0:Date.now(),timer:0,raf:0,src:null,cancel:false};rec=R;
+   mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
+   mr.onstop=()=>{
+    stream.getTracks().forEach(k=>k.stop());clearInterval(R.timer);cancelAnimationFrame(R.raf);try{if(R.src)R.src.disconnect()}catch(x){}
+    rec=null;const secs=(Date.now()-R.t0)/1000;
+    if(R.cancel)return;
+    if(!R.chunks.length){idle('녹음 시작');rt.textContent='0:00';er.textContent='녹음된 소리가 없어요. 다시 해봐요.';return}
+    const bt=(mr.mimeType||type||'audio/webm'),blob=new Blob(R.chunks,{type:bt}),ext=bt.includes('mp4')?'m4a':bt.includes('ogg')?'ogg':'webm',d=new Date();
+    const name=`녹음-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;
+    let f;try{f=new File([blob],name,{type:bt})}catch(x){f=blob;try{f.name=name}catch(y){}}
+    if(files.length>=8)er.textContent='파일은 8개까지 넣을 수 있어요. 목록에서 하나를 빼고 다시 녹음해요.';else{files.push(f);list()}
+    rp.src=URL.createObjectURL(blob);rp.hidden=false;idle('다시 녹음');rt.textContent=fmt(secs);
+    rh.textContent=`${fmt(secs)} 녹음을 넣었어요. 위에서 들어보고, 마음에 안 들면 아래 목록에서 빼고 다시 녹음해요.`;
+   };
+   const c=ctx();
+   if(c){try{R.src=c.createMediaStreamSource(stream);const an=c.createAnalyser();an.fftSize=512;R.src.connect(an);const buf=new Uint8Array(an.fftSize);const loop=()=>{an.getByteTimeDomainData(buf);let s=0;for(const v of buf){const q=(v-128)/128;s+=q*q}rl.style.width=Math.min(100,Math.sqrt(s/buf.length)*300)+'%';R.raf=requestAnimationFrame(loop)};loop()}catch(x){}}
+   mr.start(1000);rb.classList.add('on');rb.setAttribute('aria-pressed','true');rb.innerHTML='<span class="dot"></span>녹음 끝';rp.hidden=true;rt.textContent='0:00 / '+fmt(MAX);
+   rh.textContent='녹음 중이에요. 다 됐으면 "녹음 끝"을 눌러요.';
+   R.timer=setInterval(()=>{const s=(Date.now()-R.t0)/1000;rt.textContent=fmt(s)+' / '+fmt(MAX);if(s>=MAX)stopRec()},250);
+  }
+  function stopRec(cancel){if(!rec)return;rec.cancel=!!cancel;try{if(rec.mr.state!=='inactive')rec.mr.stop()}catch(x){rec.stream.getTracks().forEach(k=>k.stop());rec=null}}
+  rb.addEventListener('click',()=>{rec?stopRec():startRec()});
+  cleanupRec=()=>stopRec(true);
+  fi.addEventListener('change',()=>{let bad='';for(const f of fi.files){if(!kind(f))bad='소리, 사진, 영상 파일만 올릴 수 있어요';else if(f.size>100*1048576)bad=f.name+' 파일이 100MB를 넘어요';else if(files.length<8)files.push(f);else bad='파일은 8개까지 넣을 수 있어요'}fi.value='';er.textContent=bad;list()});
+  $('#f-list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){files.splice(+b.dataset.i,1);list()}});
+  $('#f-date').addEventListener('change',e=>{if(e.target.value)$('#f-sea').value=seaOf(e.target.value)});
+  if(fv)fv.addEventListener('change',()=>{$('#f-vanw').hidden=!fv.checked});
+  $('#ff').addEventListener('submit',async e=>{
+   e.preventDefault();
+   if(rec){er.textContent='녹음을 먼저 끝내요';return}
+   const name=p?'':$('#f-place').value.trim(),title=$('#f-title').value.trim(),who=$('#f-who').value.trim()||'서울 시민';
+   const err=!p&&!name?'장소 이름을 적어요':!files.length?'녹음하거나 소리·영상 파일을 넣어요':!files.some(f=>/^(audio|video)$/.test(kind(f)))?'녹음 파일이나 영상이 하나는 있어야 해요':!title?'제목을 적어요':'';
+   if(err){er.textContent=err;return}
+   const id='u'+Date.now().toString(36);let pid=o.place;
+   if(!p){pid='up'+Date.now().toString(36);UP.push({id:pid,name,gu:gname,lat:o.lat,lng:o.lng,vanish:fv&&fv.checked?($('#f-vanw').value.trim()||'곧 사라질 예정'):''})}
+   const media=files.map((f,i)=>({type:kind(f),key:id+'-'+i,name:f.name}));
+   media.forEach((m,i)=>BL.set(m.key,files[i]));
+   UR.push({id,place:pid,title,who,date:$('#f-date').value||today,tod:$('#f-tod').value,sea:$('#f-sea').value,desc:$('#f-desc').value.trim(),media});
+   try{localStorage.setItem('seoul-nick',who)}catch(x){}
+   let warn='';
+   if(saved){try{for(const m of media)await DB.put('b:'+m.key,BL.get(m.key));await DB.put('meta',{places:UP,recs:UR})}catch(x){warn='저장 공간이 부족해서 이 기기에 저장하진 못했어요'}}
+   closeOv();S.tod='all';S.sea='all';S.van=false;renderStats();renderFilters();select(pid,id,true);
+   toast(warn||'지도에 소리를 남겼어요');
+  });
+ });
+}
+function delRec(id){
+ const r=rOf(id);if(!r)return;const i=UR.indexOf(r);UR.splice(i,1);
+ let pl=null,pi=-1;if(!recsAt(r.place).length){pl=UP.find(p=>p.id===r.place)||null;if(pl){pi=UP.indexOf(pl);UP.splice(pi,1)}}
+ persist();stopSound(true);S.sel=pl?null:r.place;S.rec=null;if(!S.sel)$('#panel').classList.remove('open');renderAll();
+ const timer=setTimeout(()=>{for(const m of r.media||[]){if(saved)DB.del('b:'+m.key).catch(()=>{});BL.delete(m.key);const u=URLS.get(m.key);if(u){URL.revokeObjectURL(u);URLS.delete(m.key)}}},7000);
+ toast('기록을 지웠어요','되돌리기',()=>{clearTimeout(timer);UR.splice(i,0,r);if(pl)UP.splice(pi,0,pl);persist();renderStats();renderFilters();select(r.place,r.id,true)});
+}
+function toast(msg,label,fn){const t=$('#toast'),b=$('#tbtn');$('#tmsg').textContent=msg;if(label){b.hidden=false;b.textContent=label;b.onclick=()=>{t.hidden=true;fn()}}else{b.hidden=true;b.onclick=null}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},label?7000:3200)}
+
+/* ---------- 위치 고르기, 검색 ---------- */
+function startPlacing(){if(!map){toast('지도가 뜬 다음에 위치를 고를 수 있어요');return}stopWalk();S.placing=true;document.body.classList.add('placing');$('#banner').hidden=false;$('#panel').classList.remove('open');$('#mapcol').scrollIntoView({behavior:'smooth',block:'start'})}
+function stopPlacing(){S.placing=false;document.body.classList.remove('placing');$('#banner').hidden=true}
+function pickResult(r){
+ $('#sres').hidden=true;showTmp(r.lat,r.lng);
+ const pos=new K.LatLng(r.lat,r.lng);map.setLevel(3);map.setCenter(pos);
+ const go=()=>region(r.lat,r.lng,gu=>openForm({lat:r.lat,lng:r.lng,gu,name:r.place?r.name:''}));
+ if(S.placing){stopPlacing();go()}else toast(r.name,'여기에 소리 남기기',go);
+}
+$('#sform').addEventListener('submit',e=>{
+ e.preventDefault();const q=$('#sq').value.trim(),ul=$('#sres');if(!q)return;
+ if(!places){toast('지도가 뜬 다음에 검색할 수 있어요');return}
+ const show=list=>{SR=list.slice(0,6);ul.innerHTML=SR.length?SR.map((r,i)=>`<li><button type="button" data-i="${i}"><b>${esc(r.name)}</b><small>${esc(r.addr)}</small></button></li>`).join(''):'<li class="none">검색 결과가 없어요. 주소로도 찾아봐요.</li>';ul.hidden=false};
+ places.keywordSearch(q,(data,st)=>{
+  if(st===K.services.Status.OK&&data.length)show(data.map(d=>({name:d.place_name,addr:d.road_address_name||d.address_name,lat:+d.y,lng:+d.x,place:true})));
+  else geocoder.addressSearch(q,(res,st2)=>show(st2===K.services.Status.OK?res.map(d=>({name:d.address_name,addr:d.road_address?d.road_address.address_name:'',lat:+d.y,lng:+d.x,place:false})):[]));
+ },{location:new K.LatLng(37.5665,126.978),radius:20000});
+});
+$('#sres').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&SR[+b.dataset.i])pickResult(SR[+b.dataset.i])});
+
+/* ---------- 이벤트 ---------- */
+$('#ft').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tod=b.dataset.t;refilter()});
+$('#fs').addEventListener('click',e=>{const b=e.target.closest('[data-s],#fv');if(!b)return;if(b.id==='fv')S.van=!S.van;else S.sea=b.dataset.s;refilter()});
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=rOf(b.dataset.r);if(r)select(r.place,r.id,true)});
+$('#walk').addEventListener('click',()=>{walk?stopWalk():startWalk()});
+$('#rec').addEventListener('click',startPlacing);
+$('#bcancel').addEventListener('click',stopPlacing);
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))closeOv()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#ov').hidden)closeOv();else if(S.placing)stopPlacing();else if($('#panel').classList.contains('open'))closePanel()});
+new ResizeObserver(()=>{if(!(cur&&cur.recId===S.rec))drawViz()}).observe($('#panel'));
+renderAll();
+loadSDK();
+boot();
+if('serviceWorker' in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
+</script>
+</body>
+</html>
