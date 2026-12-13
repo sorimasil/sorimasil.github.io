@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>서울 소리 지도</title>
-<meta name="description" content="서울 곳곳의 소리를 지도에 남기고 들어보는 소리 기록 앱">
+<title>우리동네 소리마실</title>
+<meta name="description" content="동네에서 들리는 소리를 지도에 남기고, 다른 동네 소리도 들으러 마실 가는 소리 지도">
 <meta name="theme-color" content="#ff4a26">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -12,30 +12,48 @@
 <script>
 /* 카카오 JavaScript 키 (따옴표 안에) */
 window.KAKAO_KEY = '461cfe3cd5f785b2ad76b796c73e5aef';
+/* 모두의 지도 서버(Appwrite): 주소와 프로젝트 ID (따옴표 안에) */
+window.SORI_SERVER = {
+  endpoint: '',
+  project: ''
+};
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f121a);--ink:light-dark(#161821,#eef0f5);--mute:light-dark(#5d6170,#9ca1b0);--line:light-dark(#e4e4e8,#2a2f3b);--soft:light-dark(#f4f4f6,#1a1e28);--hot:light-dark(#ff4a26,#ff7354)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f121a);--ink:light-dark(#161821,#eef0f5);--mute:light-dark(#5d6170,#9ca1b0);--line:light-dark(#e4e4e8,#2a2f3b);--soft:light-dark(#f4f4f6,#1a1e28);--hot:light-dark(#ff4a26,#ff7354);--gold:light-dark(#8a5a00,#f2c14e);--goldbg:light-dark(#fff2cc,#3a2e10);--blue:light-dark(#2f5bd3,#7e9cff)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.vh{position:absolute!important;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .d{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
 .hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;padding-top:24px}
-h1{font-size:clamp(34px,5vw,48px);line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
 .sub{margin:6px 0 0;color:var(--mute)}
-.hact{display:flex;gap:10px}
-.btn{height:48px;padding:0 18px;border-radius:24px;border:1.5px solid var(--ink);background:transparent;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none}
+.hact{display:flex;gap:8px}
+.btn{height:48px;padding:0 18px;border-radius:24px;border:1.5px solid var(--ink);background:transparent;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none;color:inherit;font-size:15px}
+.btn.sm{height:44px;padding:0 14px;font-size:14px}
+.btn.ic{width:48px;padding:0}
+.btn.ic svg{width:22px;height:22px}
 .pri{background:var(--hot);border-color:var(--hot);color:#fff}
+.gold{border-color:var(--gold);color:var(--gold)}
 .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.notice{margin-top:14px;padding:12px 16px;border-radius:14px;background:var(--goldbg);color:var(--ink);font-size:15px}
+.notice p{margin:0}
+.notice p+p{margin-top:4px}
 .stats{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:15px;color:var(--mute)}
 .stats b{color:var(--ink)}
+.stats .srv{display:inline-flex;align-items:center;gap:6px}
+.stats .srv i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.stats .srv.on i{background:#1fa463}
+.stats .srv.bad i{background:var(--hot)}
 .filt{display:grid;gap:8px;padding-block:16px 12px}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -45,6 +63,8 @@ h1{font-size:clamp(34px,5vw,48px);line-height:1.05;margin:0}
 .chip[aria-pressed=true] em{color:inherit;opacity:.75}
 .chip.van{border-color:var(--hot);color:var(--hot)}
 .chip.van[aria-pressed=true]{background:var(--hot);color:#fff}
+.chip.hc{border-color:var(--gold);color:var(--gold)}
+.chip.hc[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--bg)}
 .chip.off{opacity:.5}
 .lab0{font-size:13px;font-weight:700;color:var(--mute);margin-right:4px;align-self:center;flex:none}
 .stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:20px;align-items:start}
@@ -61,6 +81,34 @@ h1{font-size:clamp(34px,5vw,48px);line-height:1.05;margin:0}
 .placing #kmap{cursor:crosshair}
 .banner{position:absolute;left:12px;right:12px;top:12px;z-index:20;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:500;font-size:15px}
 .banner button{margin-left:auto;flex:none;height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--hot);color:#fff;font-weight:700}
+.mapbtns{position:absolute;left:12px;top:12px;z-index:10;display:flex;gap:8px}
+.locbtn{height:44px;padding:0 14px;border-radius:22px;border:0;background:#fff;color:#161821;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;gap:6px}
+.locbtn svg{width:18px;height:18px}
+.season{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.season .tint{position:absolute;inset:0;box-shadow:inset 0 0 70px 6px var(--tint)}
+.season .top{position:absolute;left:0;right:0;top:0;height:26px;background-repeat:repeat-x;background-size:auto 26px}
+.season .stk{position:absolute;right:0;top:0;width:118px;height:118px}
+.season .stk svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.season .fx{position:absolute;inset:0}
+.season .p{position:absolute;top:-8%;left:var(--x);width:var(--s);height:var(--s);animation:sfall var(--d) linear var(--dl) infinite}
+.season .p i{display:block;width:100%;height:100%;background:center/contain no-repeat;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.28));animation:ssway var(--sw) ease-in-out var(--dl) infinite alternate}
+.season.up .p{top:auto;bottom:-8%;animation-name:srise}
+.season.up .p i{animation-name:stwinkle}
+@keyframes sfall{to{top:106%}}
+@keyframes ssway{from{transform:translateX(-16px) rotate(-35deg)}to{transform:translateX(16px) rotate(45deg)}}
+@keyframes srise{0%{bottom:-8%;opacity:0}15%{opacity:1}85%{opacity:1}100%{bottom:96%;opacity:0}}
+@keyframes stwinkle{from{transform:scale(.55) rotate(0);opacity:.5}to{transform:scale(1.1) rotate(30deg);opacity:1}}
+.spill{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;padding:4px 12px;border-radius:14px;font-weight:700;font-size:14px;color:#fff}
+.sidea{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:14px}
+.near{display:grid;gap:6px;margin-top:8px}
+.near button{text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:14px}
+.near small{color:var(--mute);margin-left:6px}
+.themes{display:grid;gap:8px;margin-top:12px}
+.themes button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);text-align:left}
+.themes button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.themes .sw0{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:18px}
+.themes b{display:block;font-size:15px}
+.themes small{display:block;color:var(--mute);font-size:13px}
 .mapmsg{position:absolute;inset:0;z-index:5;margin:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);font-size:15px;background:var(--soft)}
 .klab{margin-top:4px;padding:4px 12px;border-radius:14px;background:#161821;color:#fff;font:15px Jua,"Noto Sans KR",sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .kring{position:relative;width:64px;height:64px;pointer-events:none}
@@ -69,19 +117,30 @@ h1{font-size:clamp(34px,5vw,48px);line-height:1.05;margin:0}
 .kring i:nth-child(3){animation-delay:1.2s}
 @keyframes ring{from{transform:scale(1);opacity:.9}to{transform:scale(2.4);opacity:0}}
 .ktmp{width:18px;height:18px;border-radius:50%;background:#ff4a26;border:3px solid #fff;box-shadow:0 0 0 6px rgba(255,74,38,.3)}
+.kme{width:18px;height:18px;border-radius:50%;background:#2f7bff;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,123,255,.25)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:50%}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .panel{position:sticky;top:16px;border:1.5px solid var(--line);border-radius:18px;padding:18px;background:var(--bg);max-height:calc(100vh - 32px);overflow-y:auto}
 .ph{display:flex;align-items:flex-start;gap:12px}
 .pgu{margin:0;font-size:14px;color:var(--mute);font-weight:500}
 .pt{font-size:26px;line-height:1.2;margin:2px 0 0}
 .vanish{margin:6px 0 0;color:var(--hot);font-weight:700;font-size:14px}
+.hbadge{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:4px 12px;border-radius:14px;background:var(--goldbg);color:var(--gold);font-weight:700;font-size:14px}
 .x{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);display:grid;place-items:center}
 .x svg{width:20px;height:20px}
 .panel .x{display:none}
 .lab{font-size:14px;font-weight:700;margin:16px 0 0}
 .wrap2{flex-wrap:wrap;overflow:visible;margin-top:8px}
-.viz{position:relative;height:150px;margin-top:14px;border-radius:14px;background:var(--soft);color:var(--mute);overflow:hidden}
-.viz canvas{position:absolute;inset:0;width:100%;height:100%;color:var(--hot)}
+.viz{position:relative;height:150px;margin-top:14px;border-radius:14px;background:var(--soft);color:var(--hot);overflow:hidden}
+.bars{position:absolute;inset:16px 12px;display:flex;align-items:center;gap:3px;opacity:.45}
+.bars i{flex:1;border-radius:2px;background:currentColor;transform-origin:center}
+.viz.on .bars{opacity:1}
+.viz.on .bars i{animation:bar .8s ease-in-out infinite alternate}
+.viz.on .bars i:nth-child(3n){animation-duration:.6s}
+.viz.on .bars i:nth-child(4n+1){animation-duration:1.1s}
+@keyframes bar{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}
 .play{position:absolute;left:12px;bottom:12px;height:48px;border-radius:24px;padding:0 18px 0 14px;background:var(--hot);color:#fff;border:0;font-weight:700;display:flex;align-items:center;gap:8px}
 .play svg{width:20px;height:20px}
 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:14px;border-radius:14px;background:#000;scrollbar-width:none}
@@ -92,8 +151,11 @@ h1{font-size:clamp(34px,5vw,48px);line-height:1.05;margin:0}
 audio{display:block;width:100%;margin-top:10px}
 .rt{font-size:20px;margin:14px 0 0;line-height:1.35}
 .rm{margin:2px 0 0;color:var(--mute);font-size:14px}
-.rd{margin:10px 0 0}
+.rd{margin:10px 0 0;white-space:pre-line}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags button,.tags span{border:0;padding:2px 10px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--blue)}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.warn{font-size:13px;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--goldbg)}
 .pacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .list{padding-block:28px 48px}
 .list h2{font-size:26px;margin:0 0 12px}
@@ -101,12 +163,16 @@ audio{display:block;width:100%;margin-top:10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
 .rc{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);width:100%}
 .rc:hover,.rc.on{border-color:var(--ink)}
+.rc.h{border-color:var(--gold)}
 .rc .rp{font-size:13px;color:var(--mute)}
 .rc .rp i{font-style:normal;color:var(--hot);font-weight:700;margin-left:4px}
 .rc b{font-size:16px;line-height:1.35}
 .rc .rm{font-size:13px}
-.tg{display:flex;gap:6px;margin-top:6px}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tg em{font-style:normal;font-size:13px;padding:1px 8px;border-radius:10px;background:var(--soft)}
+.tg em.hb{background:var(--goldbg);color:var(--gold);font-weight:700}
+.tg em.me{background:var(--ink);color:var(--bg)}
+.tg em.t{color:var(--blue)}
 .empty{grid-column:1/-1;color:var(--mute);padding:28px 0;margin:0}
 .foot{padding-bottom:40px;font-size:13px;color:var(--mute)}
 .foot a{color:var(--ink)}
@@ -117,8 +183,9 @@ audio{display:block;width:100%;margin-top:10px}
 label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
 input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;font-size:16px;height:48px}
 textarea{height:auto;padding:12px 14px;resize:vertical}
-input[type=file]{height:auto;padding:12px;border-style:dashed}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.pick label{margin:0;font-size:14px}
 .flist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .flist li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:10px;background:var(--soft);font-size:14px}
 .flist li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -140,7 +207,11 @@ label.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;
 .lvl{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .lvl i{display:block;height:100%;width:0;background:var(--hot);transition:width .08s}
 #rprev{margin-top:10px}
-@media(prefers-reduced-motion:reduce){.lvl i{transition:none}}
+.radios{display:grid;gap:4px;margin-top:6px}
+.radios label{display:flex;align-items:center;gap:10px;margin:0;min-height:44px;font-weight:500;font-size:15px}
+.radios input{width:20px;height:20px;flex:none}
+.menu{display:grid;gap:8px;margin-top:12px}
+.menu .btn{width:100%;justify-content:flex-start;border-color:var(--line)}
 .err{color:var(--hot);font-weight:700;font-size:14px;min-height:1.5em;margin:12px 0 4px}
 .full{width:100%}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px);min-height:52px;padding:6px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -153,107 +224,160 @@ label.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;
  .panel.open{transform:none;visibility:visible}
  .panel .x{display:grid}
 }
-@media(max-width:600px){.hact{width:100%}.hact .btn{flex:1}.gal>*{height:220px}}
-@media(prefers-reduced-motion:reduce){.kring i{animation:none;opacity:.6}.panel{transition:none}}
+@media(max-width:600px){.hact{width:100%;flex-wrap:wrap}.hact .btn{flex:1}.hact #rec{flex:1 1 100%;order:-1}.hact .ic{flex:0 0 48px}.gal>*{height:220px}}
+@media(max-width:600px){.season .stk{width:92px;height:92px}}
+@media(prefers-reduced-motion:reduce){.season .fx{display:none}.kring i,.viz.on .bars i{animation:none;opacity:.6}.panel{transition:none}.lvl i{transition:none}}
 </style>
 </head>
 <body>
 <header class="wrap hd">
   <div>
-    <h1 class="d">서울 소리 지도</h1>
-    <p class="sub">서울 사람들이 남긴 소리, 사진, 영상을 지도에서 들어봐요.</p>
+    <h1 class="d">우리동네 소리마실</h1>
+    <p class="sub">동네에서 들리는 소리를 지도에 남기고, 다른 동네 소리도 들으러 마실 가요.</p>
   </div>
   <div class="hact">
+    <button class="btn" id="rnd" type="button">아무 소리나</button>
     <button class="btn" id="walk" type="button" aria-pressed="false">소리 산책</button>
     <button class="btn pri" id="rec" type="button">+ 소리 남기기</button>
+    <button class="btn ic" id="menu" type="button" aria-label="메뉴 (백업, 불러오기)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button>
   </div>
 </header>
+<div class="wrap" id="noticewrap" hidden><div class="notice" id="notice" role="note"></div></div>
 <div class="wrap stats" id="stats"></div>
 <div class="wrap filt">
+  <div class="chips" id="fw" role="group" aria-label="보기"></div>
   <div class="chips" id="ft" role="group" aria-label="시간대"></div>
   <div class="chips" id="fs" role="group" aria-label="계절"></div>
+  <div class="chips" id="fg" role="group" aria-label="태그" hidden></div>
 </div>
 <main class="wrap stage">
   <div class="mapcol" id="mapcol">
     <form class="search" id="sform" role="search">
-      <input id="sq" type="search" placeholder="장소나 주소 검색 (예: 망원시장)" autocomplete="off" aria-label="장소나 주소 검색">
+      <input id="sq" type="search" placeholder="장소나 주소 검색 (예: 해운대시장)" autocomplete="off" aria-label="장소나 주소 검색">
       <button class="btn" type="submit">검색</button>
     </form>
     <ul class="sres" id="sres" hidden></ul>
     <div class="mapbox" id="mapbox">
       <div id="kmap" aria-label="카카오 지도"></div>
-      <div class="banner" id="banner" hidden><span id="btxt">지도에서 소리를 남길 위치를 누르거나, 위에서 장소를 검색해요.</span><button id="bcancel" type="button">취소</button></div>
+      <div class="banner" id="banner" hidden><span>지도에서 소리를 남길 위치를 누르거나, 위에서 장소를 검색해요.</span><button id="bcancel" type="button">취소</button></div>
+      <div class="season" id="season" aria-hidden="true" hidden></div>
+      <div class="mapbtns"><button class="locbtn" id="locbtn" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>내 위치</button><button class="locbtn" id="thbtn" type="button" aria-label="지도 계절 테마 바꾸기">테마</button></div>
       <p class="mapmsg" id="mapmsg" hidden></p>
     </div>
-    <p class="note">예시 기록의 이름과 사연은 지어낸 거예요. 예시 소리는 실제 녹음 대신 합성으로 재현했어요.</p>
+    <p class="legend" aria-label="핀 색깔"><span><i style="background:#191c27"></i>내 소리</span><span><i style="background:#2f5bd3"></i>모두의 소리</span><span><i style="background:#e0a100"></i>소리문화재</span><span><i style="background:#a3a8b6"></i>조건에 안 맞는 곳</span><span id="lgspot" hidden><i style="background:#fff;border:2.5px solid #e8590c"></i>단풍·은행 명소</span></p>
   </div>
   <aside class="panel" id="panel" aria-label="소리 듣기"></aside>
 </main>
 <section class="wrap list">
-  <h2 class="d" id="lh">서울 전체 기록<span id="cnt"></span></h2>
+  <h2 class="d" id="lh">모든 기록<span id="cnt"></span></h2>
   <div class="cards" id="cards"></div>
 </section>
 <footer class="wrap foot">
-  <p>올린 소리, 사진, 영상은 지금은 이 기기에만 저장돼요. <a href="privacy.html">개인정보처리방침</a></p>
+  <p>내가 남긴 기록은 이 기기에 저장되고, 공유한 소리는 모두의 지도에 올라가요. 모두의 지도는 가끔 새로 시작하는데, 그때도 소리문화재는 남아요. <a href="privacy.html">개인정보처리방침</a></p>
 </footer>
+<input type="file" id="restore" class="vh" accept="application/json,.json" tabindex="-1" aria-hidden="true">
 <div class="ov" id="ov" hidden><div class="sh" id="ovb" role="dialog" aria-modal="true" aria-labelledby="ov-t"></div></div>
 <div class="toast" id="toast" role="status" hidden><span id="tmsg"></span><button id="tbtn" type="button" hidden></button></div>
 <script>
 {
 const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const XI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
 const STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 const TOD=['새벽','아침','낮','저녁','밤'],SEA=['봄','여름','가을','겨울'];
-const PL=[
- {id:'p3',name:'을지로 인쇄골목',gu:'중구',lat:37.5668,lng:126.9935,vanish:'재개발로 인쇄소들이 골목을 떠나는 중'},
- {id:'p2',name:'광장시장 빈대떡 골목',gu:'종로구',lat:37.5701,lng:126.9997,vanish:''},
- {id:'p7',name:'보신각',gu:'종로구',lat:37.5698,lng:126.9834,vanish:''},
- {id:'p9',name:'조계사',gu:'종로구',lat:37.5740,lng:126.9817,vanish:''},
- {id:'p4',name:'청계천',gu:'종로구',lat:37.5686,lng:126.9885,vanish:''},
- {id:'p1',name:'백빈건널목',gu:'용산구',lat:37.5280,lng:126.9660,vanish:''},
- {id:'p11',name:'여의도 한강공원',gu:'영등포구',lat:37.5265,lng:126.9340,vanish:''},
- {id:'p5',name:'망원 한강공원',gu:'마포구',lat:37.5575,lng:126.8990,vanish:''},
- {id:'p6',name:'북한산 우이동 계곡',gu:'강북구',lat:37.6630,lng:127.0110,vanish:''},
- {id:'p8',name:'강남역 승강장',gu:'강남구',lat:37.4979,lng:127.0276,vanish:''},
- {id:'p10',name:'올림픽공원',gu:'송파구',lat:37.5207,lng:127.1215,vanish:''}
-];
-const RC=[
- {id:'r3',place:'p3',title:'인쇄기 돌아가는 골목',who:'을지로토박이',date:'2026-09-08',tod:'낮',sea:'가을',synth:'mill',desc:'인쇄소 사장님 허락을 받고 녹음했어요. 이 골목에 인쇄소가 많이 줄었대요.'},
- {id:'r2',place:'p2',title:'빈대떡 부치는 소리',who:'시장둘째',date:'2026-01-17',tod:'저녁',sea:'겨울',synth:'sizzle',desc:'녹두 반죽이 기름에 닿는 순간 소리가 제일 커요.'},
- {id:'r9',place:'p7',title:'제야의 종',who:'종각역3번출구',date:'2026-01-01',tod:'밤',sea:'겨울',synth:'bigbell',desc:'2026년 첫 타종이에요. 사람이 너무 많아서 길 건너편에서 녹음했어요.'},
- {id:'r11',place:'p9',title:'연등 아래 풍경 소리',who:'인사동산책',date:'2026-05-21',tod:'낮',sea:'봄',synth:'chime',desc:'처마 끝 풍경은 바람이 불 때만 울려서 한참 기다렸어요.'},
- {id:'r4',place:'p4',title:'점심시간 청계천 물소리',who:'광화문직장인',date:'2026-07-02',tod:'낮',sea:'여름',synth:'stream',desc:'돌다리 옆에 앉으면 차 소리가 물소리에 묻혀요.'},
- {id:'r1',place:'p1',title:'퇴근길 건널목 땡땡',who:'이촌동주민',date:'2026-10-14',tod:'저녁',sea:'가을',synth:'crossing',desc:'열차가 지나갈 때마다 울리는 소리가 동네 시계 같아요.'},
- {id:'r13',place:'p11',title:'유람선 지나간 뒤 물결',who:'여의도러너',date:'2026-08-15',tod:'저녁',sea:'여름',synth:'stream',desc:'유람선이 지나가고 나면 물결이 계단까지 밀려와요.'},
- {id:'r5',place:'p5',title:'한강 겨울 바람',who:'망원동자전거',date:'2026-01-24',tod:'아침',sea:'겨울',synth:'wind',desc:'영하 10도 아침이라 한강에 바람 소리만 있었어요.'},
- {id:'r6',place:'p5',title:'가을밤 풀벌레',who:'망원동자전거',date:'2026-09-12',tod:'밤',sea:'가을',synth:'cricket',desc:'같은 자리, 여덟 달 뒤 밤이에요. 풀숲에서 귀뚜라미가 울어요.'},
- {id:'r7',place:'p6',title:'새벽 계곡 새소리',who:'우이동등산',date:'2026-04-26',tod:'새벽',sea:'봄',synth:'sparrow',desc:'해 뜨기 전 계곡 입구. 새들이 먼저 일어나 있어요.'},
- {id:'r8',place:'p6',title:'산속 소나기',who:'우이동등산',date:'2026-07-19',tod:'낮',sea:'여름',synth:'rain',desc:'정자 아래로 피해서 소나기 지나가는 소리를 담았어요.'},
- {id:'r10',place:'p8',title:'퇴근길 2호선',who:'역삼동출근러',date:'2026-11-20',tod:'저녁',sea:'가을',synth:'subway',desc:'열차가 들어오기 전에 바람이 먼저 불어요.'},
- {id:'r12',place:'p10',title:'한여름 올림픽공원 매미',who:'방이동주민',date:'2026-08-09',tod:'낮',sea:'여름',synth:'cicada',desc:'나무 그늘 벤치에 앉으면 매미 소리밖에 안 들려요.'}
-];
-let UP=[],UR=[],saved=false,cur=null,raf=0,walk=null,files=[],lastFocus=null,tt=0,SR=[];
-let cleanupRec=null;
-let K=null,map=null,clusterer=null,geocoder=null,places=null,label=null,rings=null,tmp=null;
-const MK=new Map(),PIN={},BL=new Map(),URLS=new Map();
-const S={tod:'all',sea:'all',van:false,sel:'p3',rec:'r3',placing:false};
-const mq=matchMedia('(max-width: 899px)');
+const MAXB=20*1048576,MAXVID=30;
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const pj=s=>{try{return JSON.parse(s)}catch(e){return null}};
+const str=(s,n)=>typeof s==='string'?s.trim().slice(0,n):'';
 const now=new Date(),pad=n=>String(n).padStart(2,'0');
 const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const okDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)?d:today;
 const todNow=()=>{const h=new Date().getHours();return h<6?'새벽':h<11?'아침':h<17?'낮':h<20?'저녁':'밤'};
 const seaOf=d=>{const m=+String(d).split('-')[1];return m>=3&&m<=5?'봄':m>=6&&m<=8?'여름':m>=9&&m<=11?'가을':'겨울'};
 const fdate=d=>{const [y,m,dd]=String(d).split('-').map(Number);return `${y}년 ${m}월 ${dd}일`};
 const md=d=>{const [,m,dd]=String(d).split('-').map(Number);return `${m}/${dd}`};
-const allP=()=>PL.concat(UP),allR=()=>RC.concat(UR);
+const tagsOf=a=>Array.isArray(a)?[...new Set(a.filter(t=>typeof t==='string').map(t=>t.replace(/^#+/,'').trim().slice(0,12)).filter(Boolean))].slice(0,5):[];
+const parseTags=s=>tagsOf(String(s||'').split(/[\s,#]+/));
+const rid=n=>{const a='abcdefghijklmnopqrstuvwxyz0123456789';let s='';const r=crypto.getRandomValues(new Uint8Array(n));for(const x of r)s+=a[x%36];return s};
+const newId=p=>p+Date.now().toString(36)+rid(8);
+const nick=()=>LS.get('sori-nick')||LS.get('seoul-nick')||'마실꾼';
+const fuzz=(lat,lng)=>{const d=30+Math.random()*50,a=Math.random()*Math.PI*2;return {lat:+(lat+d*Math.cos(a)/111320).toFixed(5),lng:+(lng+d*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180))).toFixed(5)}};
+const kind=f=>/^audio\//.test(f.type)?'audio':/^video\//.test(f.type)?'video':/^image\//.test(f.type)?'image':/\.(m4a|mp3|wav|ogg|oga|aac|amr|3gpp?|weba|flac)$/i.test(f.name||'')?'audio':/\.(mp4|mov|webm|mkv)$/i.test(f.name||'')?'video':/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name||'')?'image':'';
+const KN={audio:'소리',video:'영상',image:'사진'};
+const size=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
+const SHORT={'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','강원도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','전라북도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
+const normGu=g=>{g=str(g,30);return g&&!g.includes(' ')&&/구$/.test(g)?'서울 '+g:g};
+
+/* ---------- 모두의 지도 서버 (Appwrite) ---------- */
+const AW=(()=>{
+ const C=window.SORI_SERVER||{},ep=String(C.endpoint||'').trim().replace(/\/+$/,''),pid=String(C.project||'').trim();
+ const DBID='sorimasil',BK='media',CK='sori-cf';
+ const A={on:!!(ep&&pid&&/^https:\/\//.test(ep)),uid:LS.get('sori-uid')||'',checked:false};
+ async function req(method,path,body,hdr){
+  const h=Object.assign({'X-Appwrite-Project':pid},hdr||{});const fb=LS.get(CK);if(fb)h['X-Fallback-Cookies']=fb;
+  let b=body;if(body&&!(body instanceof FormData)){h['Content-Type']='application/json';b=JSON.stringify(body)}
+  let res;try{res=await fetch(ep+path,{method,headers:h,body:b,credentials:'include',cache:'no-store'})}catch(x){const e=new Error('network');e.code=0;e.type='network';throw e}
+  const f=res.headers.get('X-Fallback-Cookies');if(f)LS.set(CK,f);
+  let d=null;if((res.headers.get('content-type')||'').includes('json'))d=await res.json().catch(()=>null);
+  if(!res.ok){const e=new Error((d&&d.message)||('HTTP '+res.status));e.code=res.status;e.type=(d&&d.type)||'';throw e}
+  return d;
+ }
+ const q=o=>'queries[]='+encodeURIComponent(JSON.stringify(o));
+ const rows=(t,id)=>`/tablesdb/${DBID}/tables/${t}/rows`+(id?'/'+encodeURIComponent(id):'');
+ A.list=(t,after)=>req('GET',rows(t)+'?'+[q({method:'limit',values:[100]})].concat(after?[q({method:'cursorAfter',values:[after]})]:[]).join('&'));
+ A.listAll=async(t,after)=>{const out=[];let cur=after||null;for(let i=0;i<30;i++){const r=await A.list(t,cur);const L=(r&&(r.rows||r.documents))||[];out.push(...L);if(L.length<100)return {rows:out,done:true};cur=L[L.length-1].$id}return {rows:out,done:false}};
+ A.get=(t,id)=>req('GET',rows(t,id));
+ A.create=(t,id,data,perms)=>req('POST',rows(t),{rowId:id,data,permissions:perms});
+ A.update=(t,id,data,perms)=>{const b={};if(data)b.data=data;if(perms)b.permissions=perms;return req('PATCH',rows(t,id),b)};
+ A.remove=(t,id)=>req('DELETE',rows(t,id));
+ A.view=fid=>`${ep}/storage/buckets/${BK}/files/${encodeURIComponent(fid)}/view?project=${encodeURIComponent(pid)}`;
+ A.delFile=fid=>req('DELETE',`/storage/buckets/${BK}/files/${encodeURIComponent(fid)}`);
+ A.upload=async(fid,file,perms,prog)=>{
+  const CH=5*1048576,sz=file.size,name=file.name||'file';
+  const form=blob=>{const f=new FormData();f.append('fileId',fid);f.append('file',blob,name);for(const p of perms)f.append('permissions[]',p);return f};
+  if(sz<=CH){const r=await req('POST',`/storage/buckets/${BK}/files`,form(file));if(prog)prog(1);return r}
+  let s=0,r=null;
+  while(s<sz){const e=Math.min(s+CH,sz),h={'Content-Range':`bytes ${s}-${e-1}/${sz}`};if(r&&r.$id)h['X-Appwrite-ID']=r.$id;r=await req('POST',`/storage/buckets/${BK}/files`,form(file.slice(s,e)),h);s=e;if(prog)prog(s/sz)}
+  return r;
+ };
+ A.me=async()=>{try{const u=await req('GET','/account');A.uid=u.$id;LS.set('sori-uid',u.$id);return u}catch(e){if(e.code===401)return null;throw e}};
+ A.ensure=async()=>{if(A.checked&&A.uid)return A.uid;let u=LS.get(CK)?await A.me():null;if(!u){LS.del(CK);const s=await req('POST','/account/sessions/anonymous');A.uid=s.userId;LS.set('sori-uid',s.userId)}A.checked=true;return A.uid};
+ A.mine=perms=>!!A.uid&&(perms||[]).some(p=>p.replace(/\s/g,'')===`delete("user:${A.uid}")`);
+ A.perms=()=>['read("any")',`update("user:${A.uid}")`,`delete("user:${A.uid}")`];
+ return A;
+})();
+const errMsg=(e,base)=>{const t=(e&&e.type)||'',c=e&&e.code;
+ if(t==='network')return base+' 인터넷 연결을 확인해줘요.';
+ if(/paused/.test(t)||/paused/i.test(e&&e.message||''))return '모두의 지도가 잠깐 쉬는 중이에요. 이 기기에는 저장돼 있어요.';
+ if(c===429)return base+' 너무 자주 했어요. 조금 있다가 다시 해봐요.';
+ if(/file_size|file_type|storage_/.test(t))return base+' 파일이 너무 크거나 올릴 수 없는 종류예요.';
+ if(c===401)return base+' 권한이 없어요.';
+ return base+(e&&e.message?` (${String(e.message).slice(0,80)})`:'')};
+
+/* ---------- 상태 ---------- */
+let UP=[],UR=[],saved=false,walk=null,files=[],lastFocus=null,tt=0,SR=[],cleanupRec=null,busyFiles=0;
+let K=null,map=null,clusterer=null,geocoder=null,places=null,label=null,rings=null,tmp=null,me=null;
+let SET={},H=new Map(),CACHE=null,SRV=AW.on?'wait':'off',RP=new Map(),RR=[],playing=null,deep=(location.hash.match(/^#s=([A-Za-z0-9._-]{1,36})$/)||[])[1]||'';
+const MK=new Map(),PIN={},BL=new Map(),URLS=new Map(),sharing=new Set();
+const S={tod:'all',sea:'all',van:false,view:'all',tag:'',sel:null,rec:null,placing:false,spot:null};
+const mq=matchMedia('(max-width: 899px)');
+const hidden=()=>new Set(pj(LS.get('sori-hide')||'[]')||[]);
+const marks=k=>new Set(pj(LS.get(k)||'[]')||[]);
+const addMark=(k,v)=>{const s=marks(k);s.add(v);LS.set(k,JSON.stringify([...s].slice(-500)))};
+const UPids=()=>new Set(UP.map(p=>p.id));
+const allP=()=>{const ids=UPids();return UP.concat([...RP.values()].filter(p=>!ids.has(p.id)))};
+const allR=()=>UR.concat(RR);
 const pOf=id=>allP().find(p=>p.id===id),rOf=id=>allR().find(r=>r.id===id);
-const recsAt=pid=>allR().filter(r=>r.place===pid).sort((a,b)=>a.date<b.date?1:-1);
-const ok=r=>(S.tod==='all'||r.tod===S.tod)&&(S.sea==='all'||r.sea===S.sea)&&(!S.van||!!(pOf(r.place)||{}).vanish);
-const order=(a,b)=>{const P=allP(),i=P.findIndex(p=>p.id===a.place)-P.findIndex(p=>p.id===b.place);return i||(a.date<b.date?1:-1)};
-const hasSound=r=>!!r.synth||(r.media||[]).some(m=>m.type==='audio'||m.type==='video');
-const nick=()=>{try{return localStorage.getItem('seoul-nick')||'서울 시민'}catch(e){return '서울 시민'}};
+const recsAt=pid=>allR().filter(r=>r.place===pid).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+const hOf=r=>r&&r.sid?H.get(r.sid):null;
+const isMine=r=>!r.remote;
+const ok=r=>(S.tod==='all'||r.tod===S.tod)&&(S.sea==='all'||r.sea===S.sea)&&(!S.van||!!(pOf(r.place)||{}).vanish)&&(S.view!=='mine'||isMine(r))&&(S.view!=='heritage'||!!hOf(r))&&(!S.tag||(r.tags||[]).includes(S.tag));
+const order=(a,b)=>(a.date<b.date?1:a.date>b.date?-1:0);
+const hasSound=r=>(r.media||[]).some(m=>m.type==='audio'||m.type==='video');
 const blobURL=k=>{if(URLS.has(k))return URLS.get(k);const b=BL.get(k);if(!b)return '';const u=URL.createObjectURL(b);URLS.set(k,u);return u};
+const src=(r,m)=>(!r.remote&&m.key&&BL.has(m.key))?blobURL(m.key):(m.fid&&AW.on?AW.view(m.fid):'');
+const dirURL=p=>`https://map.kakao.com/link/to/${encodeURIComponent(String(p.name||'여기').replace(/,/g,' '))},${p.lat},${p.lng}`;
 
 /* ---------- 카카오맵 ---------- */
 const KEY=String(window.KAKAO_KEY||'').trim();
@@ -269,25 +393,38 @@ function loadSDK(){
  s.onload=()=>{if(!(window.kakao&&kakao.maps&&kakao.maps.load)){fail('지도를 불러오지 못했어요.');return}kakao.maps.load(()=>{if(done)return;done=true;clearTimeout(timer);try{initMap()}catch(x){mapFail('지도를 불러오지 못했어요.')}})};
  document.head.appendChild(s);
 }
-function pinImg(kind){
- if(PIN[kind])return PIN[kind];
- const fill=kind==='s'?'#ff4a26':kind==='d'?'#a3a8b6':'#191c27';
- const ring=kind==='v'?'<circle cx="22" cy="24" r="21" fill="none" stroke="#ff4a26" stroke-width="2.5" stroke-dasharray="5 4"/>':'';
+function pinImg(k){
+ if(PIN[k])return PIN[k];
+ const fill={s:'#ff4a26',d:'#a3a8b6',h:'#e0a100',m:'#191c27',o:'#2f5bd3',v:'#191c27'}[k]||'#191c27';
+ const ring=k==='v'?'<circle cx="22" cy="24" r="21" fill="none" stroke="#ff4a26" stroke-width="2.5" stroke-dasharray="5 4"/>':k==='h'?'<circle cx="22" cy="24" r="21" fill="none" stroke="#e0a100" stroke-width="2.5"/>':'';
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="44" height="58" viewBox="0 0 44 58">${ring}<path d="M22 55C22 55 5 36 5 24a17 17 0 1 1 34 0C39 36 22 55 22 55z" fill="${fill}" stroke="#fff" stroke-width="3"/><path d="M14.5 22v4M18.5 19v10M22.5 21v6M26.5 18v12M30.5 22v4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`;
- return PIN[kind]=new K.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),new K.Size(44,58),{offset:new K.Point(22,56)});
+ return PIN[k]=new K.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),new K.Size(44,58),{offset:new K.Point(22,56)});
 }
 function initMap(){
  K=kakao.maps;
- map=new K.Map($('#kmap'),{center:new K.LatLng(37.5565,126.988),level:8});
+ const v=pj(LS.get('sori-view')||'null'),okv=v&&isFinite(v.lat)&&isFinite(v.lng)&&v.lv>=1&&v.lv<=14;
+ map=new K.Map($('#kmap'),{center:new K.LatLng(okv?v.lat:36.3,okv?v.lng:127.8),level:okv?v.lv:12});
  map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
- clusterer=new K.MarkerClusterer({map,averageCenter:true,minLevel:5,gridSize:60,styles:[{width:'46px',height:'46px',background:'rgba(255,74,38,.92)',borderRadius:'23px',color:'#fff',textAlign:'center',fontWeight:'bold',fontSize:'16px',lineHeight:'46px'}]});
+ clusterer=new K.MarkerClusterer({map,averageCenter:true,minLevel:5,gridSize:60,styles:[clStyle()]});
  geocoder=new K.services.Geocoder();places=new K.services.Places();
  label=new K.CustomOverlay({xAnchor:.5,yAnchor:0,zIndex:6});
  rings=new K.CustomOverlay({xAnchor:.5,yAnchor:1,zIndex:1,content:'<div class="kring"><i></i><i></i><i></i></div>'});
  tmp=new K.CustomOverlay({xAnchor:.5,yAnchor:.5,zIndex:3,content:'<div class="ktmp"></div>'});
+ me=new K.CustomOverlay({xAnchor:.5,yAnchor:.5,zIndex:4,content:'<div class="kme" title="내 위치"></div>'});
  K.event.addListener(map,'click',e=>onMapClick(e.latLng));
- syncMarkers();
+ let vt=0;K.event.addListener(map,'idle',()=>{clearTimeout(vt);vt=setTimeout(()=>{try{const c=map.getCenter();LS.set('sori-view',JSON.stringify({lat:c.getLat(),lng:c.getLng(),lv:map.getLevel()}))}catch(e){}},400)});
+ $('#locbtn').hidden=!('geolocation' in navigator);
+ syncMarkers();syncSpots();
+ if(S.sel)focusPlace(pOf(S.sel));
  new ResizeObserver(()=>map.relayout()).observe($('#kmap'));
+}
+function pinKind(p){
+ if(p.id===S.sel)return 's';
+ const L=recsAt(p.id),vis=L.filter(ok);
+ if(!vis.length)return 'd';
+ if(vis.some(r=>hOf(r)))return 'h';
+ if(p.vanish)return 'v';
+ return vis.some(isMine)?'m':'o';
 }
 function syncMarkers(){
  if(!map)return;
@@ -295,20 +432,20 @@ function syncMarkers(){
  for(const [id,m] of MK)if(!ids.has(id)){clusterer.removeMarker(m);MK.delete(id)}
  for(const p of P){
   let m=MK.get(p.id);
-  if(!m){m=new K.Marker({position:new K.LatLng(p.lat,p.lng),title:p.name,clickable:true});K.event.addListener(m,'click',()=>onPin(p.id));MK.set(p.id,m);add.push(m)}
-  const has=recsAt(p.id).some(ok),sel=p.id===S.sel;
-  m.setImage(pinImg(sel?'s':!has?'d':p.vanish?'v':'n'));m.setZIndex(sel?10:has?2:1);
+  if(m&&m.__ll&&(m.__ll[0]!==p.lat||m.__ll[1]!==p.lng)){clusterer.removeMarker(m);MK.delete(p.id);m=null}
+  if(!m){m=new K.Marker({position:new K.LatLng(p.lat,p.lng),title:p.name,clickable:true});m.__ll=[p.lat,p.lng];K.event.addListener(m,'click',()=>onPin(p.id));MK.set(p.id,m);add.push(m)}
+  const k=pinKind(p);m.setImage(pinImg(k));m.setZIndex(k==='s'?10:k==='d'?1:k==='h'?4:2);
  }
  if(add.length)clusterer.addMarkers(add);
- const sp=pOf(S.sel);
+ const spt=S.spot&&spotOf(S.spot),sp=spt?{name:spt.n,...spotPos(spt)}:pOf(S.sel);
  if(sp){label.setContent(`<div class="klab">${esc(sp.name)}</div>`);label.setPosition(new K.LatLng(sp.lat,sp.lng));label.setMap(map)}else label.setMap(null);
- const pr=cur&&rOf(cur.recId),pp=pr&&pOf(pr.place);
+ const pr=playing&&rOf(playing),pp=pr&&pOf(pr.place);
  if(pp){rings.setPosition(new K.LatLng(pp.lat,pp.lng));rings.setMap(map)}else rings.setMap(null);
 }
 function focusPlace(p){if(!map||!p)return;const pos=new K.LatLng(p.lat,p.lng);if(map.getLevel()>4)map.setLevel(4,{anchor:pos});map.panTo(pos)}
 function region(lat,lng,cb){
  if(!geocoder){cb('');return}
- geocoder.coord2RegionCode(lng,lat,(res,st)=>{let g='';if(st===K.services.Status.OK&&res&&res.length){const r=res.find(x=>x.region_type==='H')||res[0];g=r.region_1depth_name==='서울특별시'?r.region_2depth_name:`${r.region_1depth_name} ${r.region_2depth_name}`.trim()}cb(g)});
+ geocoder.coord2RegionCode(lng,lat,(res,st)=>{let g='';if(st===K.services.Status.OK&&res&&res.length){const r=res.find(x=>x.region_type==='H')||res[0];g=`${SHORT[r.region_1depth_name]||r.region_1depth_name||''} ${r.region_2depth_name||''}`.trim()}cb(g)});
 }
 function showTmp(lat,lng){if(!tmp)return;tmp.setPosition(new K.LatLng(lat,lng));tmp.setMap(map)}
 function onPin(pid){
@@ -320,192 +457,430 @@ function onMapClick(ll){
  const lat=ll.getLat(),lng=ll.getLng();stopPlacing();showTmp(lat,lng);
  region(lat,lng,gu=>openForm({lat,lng,gu}));
 }
+function locate(){
+ if(!map||!navigator.geolocation)return;
+ const b=$('#locbtn');b.disabled=true;
+ navigator.geolocation.getCurrentPosition(pos=>{
+  b.disabled=false;const ll=new K.LatLng(pos.coords.latitude,pos.coords.longitude);
+  me.setPosition(ll);me.setMap(map);if(map.getLevel()>4)map.setLevel(4);map.panTo(ll);
+  toast('지금 있는 곳으로 왔어요. 위치는 어디에도 저장하지 않아요.');
+ },err=>{b.disabled=false;toast(err&&err.code===1?'위치 권한을 허용해야 내 위치로 갈 수 있어요':'지금 위치를 찾지 못했어요. 잠시 뒤에 다시 해봐요')},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
 
-/* ---------- 소리 합성 ---------- */
-let AC=null,NB=null;
-function ctx(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}
-function noise(c){if(!NB){NB=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=c.createBufferSource();s.buffer=NB;s.loop=true;return s}
-function bell(c,out,t,f,parts,dec,vol){for(const [r,a] of parts){const o=c.createOscillator(),g=c.createGain(),d=dec/(r*.6+.4);o.frequency.value=f*r;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*a,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}}
-function burst(c,out,t,f,q,dur,vol){const s=noise(c),b=c.createBiquadFilter(),g=c.createGain();b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(b).connect(g).connect(out);s.start(t,Math.random()*1.5);s.stop(t+dur+.02)}
-function thump(c,out,t,v){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g).connect(out);o.start(t);o.stop(t+.17)}
-function blip(c,out,t,f0,f1,dur,vol){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.02)}
-function hum(c,R,type,f,q,vol){const n=R.add(noise(c)),b=c.createBiquadFilter(),g=c.createGain();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;g.gain.value=vol;n.connect(b).connect(g).connect(R.out);n.start(0,Math.random()*1.5);return {b,g}}
-function lfo(c,R,param,rate,depth,type){const o=R.add(c.createOscillator()),g=c.createGain();o.type=type||'sine';o.frequency.value=rate;g.gain.value=depth;o.connect(g).connect(param);o.start()}
-function ramp(c,p,v,d){const t=c.currentTime;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+d)}
-function panOut(c,R,v){if(!c.createStereoPanner)return R.out;const p=c.createStereoPanner();p.pan.value=v;p.connect(R.out);return p}
-const SYN={
- bigbell(c,R){hum(c,R,'bandpass',420,.6,.06);const hit=()=>bell(c,R.out,c.currentTime+.05,92,[[1,1],[2,.55],[2.4,.4],[3,.3],[4.2,.2],[5.4,.12]],8,.32);hit();R.every(hit,9000)},
- crossing(c,R){let k=0;hum(c,R,'lowpass',160,0,.3);const hit=()=>bell(c,R.out,c.currentTime+.02,k++%2?880:1047,[[1,1],[2.01,.45],[2.76,.3],[5.4,.12]],.55,.22);hit();R.every(hit,420)},
- stream(c,R){const a=hum(c,R,'bandpass',700,.7,.4),b=hum(c,R,'bandpass',2300,1.1,.2);lfo(c,R,a.g.gain,.23,.15);lfo(c,R,b.g.gain,.37,.1);R.rnd(()=>{const f=450+Math.random()*700;blip(c,R.out,c.currentTime+.01,f,f*1.9,.05+Math.random()*.03,.1)},70,280)},
- cicada(c,R){for(const [f,r,s] of [[5200,38,.1],[4300,46,.17]]){const h=hum(c,R,'bandpass',f,3,.28);lfo(c,R,h.g.gain,r,.26,'square');lfo(c,R,h.g.gain,s,.1)}},
- sparrow(c,R){hum(c,R,'lowpass',380,0,.1);R.rnd(()=>{const k=2+Math.floor(Math.random()*4),base=3000+Math.random()*1600,out=panOut(c,R,Math.random()*1.6-.8);let t=c.currentTime+.02;for(let i=0;i<k;i++){const d=.05+Math.random()*.06,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(base,t);o.frequency.linearRampToValueAtTime(base*1.35,t+d*.4);o.frequency.linearRampToValueAtTime(base*.88,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02);t+=d+.03+Math.random()*.06}},300,1400)},
- rain(c,R){hum(c,R,'highpass',500,0,.2);R.rnd(()=>burst(c,R.out,c.currentTime+.01,1800+Math.random()*5000,1.2,.02,.25+Math.random()*.25),15,60);R.rnd(()=>blip(c,R.out,c.currentTime+.01,1500,700,.07,.14),600,1300)},
- school(c,R){const N=[659.3,523.3,587.3,392,392,587.3,659.3,523.3];const go=()=>{const t=c.currentTime+.05;N.forEach((f,i)=>bell(c,R.out,t+i*.62+(i>3?.45:0),f,[[1,1],[2,.25],[3,.1]],1.8,.2))};go();R.every(go,8400);hum(c,R,'bandpass',600,.5,.04)},
- mill(c,R){const o=R.add(c.createOscillator()),lp=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=52;lp.type='lowpass';lp.frequency.value=260;g.gain.value=.26;o.connect(lp).connect(g).connect(R.out);o.start();lfo(c,R,g.gain,3.2,.14);const h=hum(c,R,'bandpass',1600,.8,.11);lfo(c,R,h.g.gain,6.4,.07);R.rnd(()=>bell(c,R.out,c.currentTime+.01,500+Math.random()*90,[[1,1],[2.4,.6],[4.1,.3]],.25,.12),1400,3400)},
- subway(c,R){const h=hum(c,R,'lowpass',200,0,.03);const go=()=>{const t=c.currentTime,g=h.g.gain,f=h.b.frequency;g.cancelScheduledValues(t);g.setValueAtTime(.03,t);g.linearRampToValueAtTime(.75,t+6);g.linearRampToValueAtTime(.55,t+8);g.linearRampToValueAtTime(.03,t+11);f.cancelScheduledValues(t);f.setValueAtTime(140,t);f.linearRampToValueAtTime(650,t+6);f.linearRampToValueAtTime(200,t+11);for(let i=0;i<11;i++){const tt=t+1.5+i*.55,v=.06+.24*Math.min(1,i/6);thump(c,R.out,tt,v);thump(c,R.out,tt+.12,v*.8)}const o=c.createOscillator(),sg=c.createGain();o.frequency.setValueAtTime(2300,t+7);o.frequency.linearRampToValueAtTime(2050,t+9.5);sg.gain.setValueAtTime(.0001,t+7);sg.gain.exponentialRampToValueAtTime(.045,t+7.5);sg.gain.exponentialRampToValueAtTime(.0001,t+9.6);o.connect(sg).connect(R.out);o.start(t+7);o.stop(t+9.7)};go();R.every(go,12500)},
- cricket(c,R){hum(c,R,'lowpass',300,0,.05);for(const [f,pan,off] of [[4500,-.5,0],[4150,.5,.23]]){const o=R.add(c.createOscillator()),g=c.createGain();o.frequency.value=f;g.gain.value=0;o.connect(g).connect(panOut(c,R,pan));o.start();const chirp=()=>{const t=c.currentTime+.03+off;for(let i=0;i<3;i++){const s=t+i*.045;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.08,s+.008);g.gain.linearRampToValueAtTime(0,s+.026)}};chirp();R.every(chirp,560+off*200)}},
- wind(c,R){const a=hum(c,R,'bandpass',500,1.2,.5),b=hum(c,R,'bandpass',1100,14,.22);R.rnd(()=>{const d=1.5+Math.random()*2.5;ramp(c,a.b.frequency,300+Math.random()*700,d);ramp(c,a.g.gain,.2+Math.random()*.6,d);ramp(c,b.b.frequency,800+Math.random()*900,d)},1500,4000)},
- chime(c,R){hum(c,R,'lowpass',500,0,.06);const F=[1568,1760,2093,2349,2637];R.rnd(()=>{const k=1+Math.floor(Math.random()*3);for(let i=0;i<k;i++)bell(c,R.out,c.currentTime+.02+i*.13,F[Math.floor(Math.random()*5)],[[1,1],[2.76,.35],[5.4,.15]],2.4,.11)},600,2000)},
- sizzle(c,R){hum(c,R,'highpass',2600,0,.13);const m=hum(c,R,'bandpass',480,1.4,.08);R.rnd(()=>burst(c,R.out,c.currentTime+.005,3000+Math.random()*5000,2,.008,.3),10,45);R.rnd(()=>ramp(c,m.g.gain,.03+Math.random()*.13,.3),250,600)}
+/* ---------- 계절 테마 (지도 위 스티커) ---------- */
+const svgURL=x=>'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)+'")';
+const blossom=(x,y,r)=>{let o='';for(let i=0;i<5;i++){const a=(i*72-90)*Math.PI/180;o+=`<circle cx="${(x+Math.cos(a)*r*.62).toFixed(1)}" cy="${(y+Math.sin(a)*r*.62).toFixed(1)}" r="${(r*.52).toFixed(1)}" fill="#ffc6da" stroke="#f28db2" stroke-width="1"/>`}return o+`<circle cx="${x}" cy="${y}" r="${(r*.28).toFixed(1)}" fill="#f06292"/><circle cx="${x}" cy="${y}" r="${(r*.12).toFixed(1)}" fill="#ffe08a"/>`};
+const MAPLE='M12 1L14 7L19 4L17.5 10L23 10L18 14L20 19L14 16.5L12.8 22L11.2 22L10 16.5L4 19L6 14L1 10L6.5 10L5 4L10 7Z';
+const GINKGO='M12 16.5L2.8 7.8Q6.8 3.2 11.1 4.3L12 7.2L12.9 4.3Q17.2 3.2 21.2 7.8Z M11.4 16.5H12.6V23H11.4Z';
+const VEIN='M12 16.5V4M12 15.5L5.5 5.5M12 15.5L18.5 5.5M12 16.5L3.5 11M12 16.5L20.5 11M12 16.5V22';
+const FLAKE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10"/><path d="M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" fill="none"/></g></svg>';
+const THEMES={
+ 봄:{e:'🌸',name:'벚꽃',desc:'벚꽃잎이 흩날려요',cl:'#e3588f',tint:'rgba(255,150,190,.38)',n:14,
+  parts:['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M10 1C15.5 5 15 13 10 19C5 13 4.5 5 10 1Z" fill="#ffc0d6" stroke="#f28db2"/></svg>','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">'+blossom(10,10,8)+'</svg>'],
+  stk:`<svg viewBox="0 0 120 120"><path d="M122 6C96 10 78 22 62 38S36 60 18 64" fill="none" stroke="#7a4b32" stroke-width="5" stroke-linecap="round"/><path d="M84 18C80 30 82 40 90 50M58 42C50 44 44 52 42 60" fill="none" stroke="#7a4b32" stroke-width="3" stroke-linecap="round"/>${blossom(100,14,11)}${blossom(76,26,10)}${blossom(90,52,9)}${blossom(56,44,10)}${blossom(40,62,8)}${blossom(22,64,9)}${blossom(112,34,8)}</svg>`},
+ 여름:{e:'☀️',name:'햇살',desc:'햇살 반짝이가 올라가요',cl:'#0f9d74',tint:'rgba(255,205,70,.36)',n:12,up:true,
+  parts:['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M10 0L12 8L20 10L12 12L10 20L8 12L0 10L8 8Z" fill="#ffe066" stroke="#f59f00" stroke-width=".8"/></svg>','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="5" fill="#fff3b0" stroke="#ffd43b" stroke-width="2"/></svg>'],
+  stk:`<svg viewBox="0 0 120 120"><g stroke="#ffb703" stroke-width="5" stroke-linecap="round">${Array.from({length:10},(_,i)=>{const a=i*36*Math.PI/180;return `<path d="M${(84+Math.cos(a)*30).toFixed(1)} ${(34+Math.sin(a)*30).toFixed(1)}L${(84+Math.cos(a)*40).toFixed(1)} ${(34+Math.sin(a)*40).toFixed(1)}"/>`}).join('')}</g><circle cx="84" cy="34" r="23" fill="#ffd43b" stroke="#fab005" stroke-width="3"/><circle cx="76" cy="31" r="2.6" fill="#5c3b00"/><circle cx="92" cy="31" r="2.6" fill="#5c3b00"/><path d="M76 39Q84 46 92 39" fill="none" stroke="#5c3b00" stroke-width="2.6" stroke-linecap="round"/><circle cx="71" cy="38" r="3" fill="#ff8787" opacity=".7"/><circle cx="97" cy="38" r="3" fill="#ff8787" opacity=".7"/></svg>`},
+ 가을:{e:'🍁',name:'단풍',desc:'단풍잎이 떨어지고, 전국 단풍·은행 명소 55곳이 떠요',cl:'#e8590c',tint:'rgba(235,120,40,.36)',n:13,
+  parts:[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${MAPLE}" fill="#e8590c" stroke="#a63c06" stroke-width=".8"/><path d="${VEIN}" stroke="#a63c06" stroke-width=".7" fill="none"/></svg>`,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${MAPLE}" fill="#d6336c" stroke="#9c1f4c" stroke-width=".8"/><path d="${VEIN}" stroke="#9c1f4c" stroke-width=".7" fill="none"/></svg>`,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${GINKGO}" fill="#fcc419" stroke="#c48b00" stroke-width=".8"/></svg>`],
+  stk:`<svg viewBox="0 0 120 120"><g transform="translate(68 -2) rotate(18 24 24) scale(2.1)"><path d="${MAPLE}" fill="#e8590c" stroke="#a63c06" stroke-width=".7"/><path d="${VEIN}" stroke="#a63c06" stroke-width=".6" fill="none"/></g><g transform="translate(40 4) rotate(-25 18 18) scale(1.5)"><path d="${GINKGO}" fill="#fcc419" stroke="#c48b00" stroke-width=".8"/></g><g transform="translate(78 44) rotate(-12 18 18) scale(1.55)"><path d="${MAPLE}" fill="#d6336c" stroke="#9c1f4c" stroke-width=".8"/><path d="${VEIN}" stroke="#9c1f4c" stroke-width=".6" fill="none"/></g></svg>`},
+ 겨울:{e:'❄️',name:'눈',desc:'눈이 내리고 고드름이 달려요',cl:'#3b82d6',tint:'rgba(140,185,255,.42)',n:16,
+  parts:[FLAKE,'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="#fff" stroke="#a5c8f0" stroke-width="1.2"/></svg>'],
+  top:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 26"><path d="M0 0H40V7L37 9L35 20L32 9L28 8L26 15L23 8L18 9L15 24L12 9L7 8L5 14L3 8L0 7Z" fill="#f1f7ff" stroke="#b9d3f0" stroke-width="1"/></svg>',
+  stk:`<svg viewBox="0 0 120 120"><circle cx="86" cy="80" r="24" fill="#fff" stroke="#bcd4ef" stroke-width="2.5"/><circle cx="86" cy="44" r="17" fill="#fff" stroke="#bcd4ef" stroke-width="2.5"/><path d="M68 58Q86 66 104 58L104 66Q86 74 68 66Z" fill="#e03131"/><path d="M96 62L102 80L94 80Z" fill="#c92a2a"/><circle cx="80" cy="41" r="2.4" fill="#212529"/><circle cx="92" cy="41" r="2.4" fill="#212529"/><path d="M86 46L99 49L86 50Z" fill="#fd7e14"/><circle cx="86" cy="78" r="2.4" fill="#212529"/><circle cx="86" cy="89" r="2.4" fill="#212529"/><path d="M68 28H104L100 22H72Z" fill="#364fc7"/><rect x="76" y="8" width="20" height="16" rx="2" fill="#364fc7"/></svg>`}
 };
-function play(r){
- const c=ctx();if(!c){toast('이 브라우저에선 소리를 재생할 수 없어요');return}
- stopSound(true);
- const t=c.currentTime,m=c.createGain(),cp=c.createDynamicsCompressor(),an=c.createAnalyser();
- m.gain.setValueAtTime(0,t);m.gain.linearRampToValueAtTime(.85,t+.5);an.fftSize=512;m.connect(cp).connect(an).connect(c.destination);
- const R={src:[],tm:[],out:m};
- R.add=n=>{R.src.push(n);return n};
- R.every=(f,ms)=>{R.tm.push(setInterval(f,ms))};
- R.rnd=(f,a,b)=>{const go=()=>{f();R.tm.push(setTimeout(go,a+Math.random()*(b-a)))};go()};
- try{SYN[r.synth](c,R)}catch(e){}
- cur={recId:r.id,an,stop(){R.tm.forEach(x=>{clearTimeout(x);clearInterval(x)});const tt=c.currentTime;m.gain.cancelScheduledValues(tt);m.gain.setValueAtTime(m.gain.value,tt);m.gain.linearRampToValueAtTime(0,tt+.25);setTimeout(()=>{R.src.forEach(s=>{try{s.stop()}catch(e){}});m.disconnect()},320)}};
- cur.auto=setTimeout(()=>{if(cur&&cur.recId===r.id&&!walk)stopSound()},45000);
- syncMarkers();updPlay();cancelAnimationFrame(raf);drawViz();
+const DEFCL='#ff4a26';
+const themeSet=()=>{const t=LS.get('sori-theme');return t==='off'||THEMES[t]?t:'auto'};
+let chipSea=null;
+const effSeason=()=>{const t=themeSet();return t==='off'?'':t==='auto'?(chipSea||seaOf(today)):t};
+const rgba=(h,a)=>`rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`;
+function clStyle(){const s=effSeason(),c=s?THEMES[s].cl:DEFCL;return {width:'46px',height:'46px',background:rgba(c,.92),borderRadius:'23px',color:'#fff',textAlign:'center',fontWeight:'bold',fontSize:'16px',lineHeight:'46px',border:'2px solid #fff',boxSizing:'border-box'}}
+let curTheme=null;
+function applyTheme(){
+ const s=effSeason(),T=s?THEMES[s]:null,b=$('#thbtn');
+ b.textContent=T?`${T.e} ${s}`:'계절 테마';
+ if(s===curTheme)return;const prev=curTheme;curTheme=s;
+ syncSpots();
+ if(prev!==null&&s==='가을')setTimeout(()=>toast('🍁 전국 단풍·은행 명소 55곳이 지도에 떴어요'),50);
+ if(clusterer&&clusterer.setStyles){try{clusterer.setStyles([clStyle()]);if(clusterer.redraw)clusterer.redraw()}catch(e){}}
+ const el=$('#season');el.textContent='';el.className='season'+(T&&T.up?' up':'');
+ $('#mapbox').style.borderColor=T?rgba(T.cl,.7):'';
+ if(!T){el.hidden=true;return}
+ el.hidden=false;el.style.setProperty('--tint',T.tint);
+ const add=(c,html)=>{const d=document.createElement('div');d.className=c;if(html)d.innerHTML=html;el.appendChild(d);return d};
+ add('tint');
+ if(T.top)add('top').style.backgroundImage=svgURL(T.top);
+ add('stk',T.stk);
+ const fx=add('fx'),n=mq.matches?Math.round(T.n*.7):T.n;
+ for(let i=0;i<n;i++){
+  const p=document.createElement('span'),d=7+Math.random()*7;p.className='p';
+  p.style.cssText=`--x:${(Math.random()*96).toFixed(1)}%;--s:${Math.round(12+Math.random()*11)}px;--d:${d.toFixed(1)}s;--dl:${(-Math.random()*d).toFixed(1)}s;--sw:${(1.6+Math.random()*1.6).toFixed(1)}s`;
+  const i2=document.createElement('i');i2.style.backgroundImage=svgURL(T.parts[i%T.parts.length]);p.appendChild(i2);fx.appendChild(p);
+ }
 }
-function stopSound(quiet){if(!cur)return;clearTimeout(cur.auto);cur.stop();cur=null;cancelAnimationFrame(raf);if(!quiet){syncMarkers();updPlay();drawViz()}}
-function updPlay(){const b=$('#play');if(!b)return;const on=cur&&cur.recId===S.rec;b.innerHTML=on?STOP+'멈추기':PLAY+'듣기';b.setAttribute('aria-pressed',String(!!on))}
-function drawViz(){
- const cv=$('#cv');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
- const dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
- const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
- const live=!!(cur&&cur.recId===S.rec),n=Math.max(16,Math.floor(W/7)),bw=W/n;let vals;
- if(live){const a=new Uint8Array(cur.an.frequencyBinCount);cur.an.getByteFrequencyData(a);vals=Array.from({length:n},(_,i)=>a[Math.floor(Math.pow(i/n,1.5)*a.length*.8)]/255)}
- else{let h=7;for(const ch of String(S.rec))h=(h*31+ch.charCodeAt(0))%2147483647;vals=Array.from({length:n},(_,i)=>{h=h*16807%2147483647;return .12+.55*Math.abs(Math.sin(i*.33+h%5))*(.4+.6*h/2147483647)})}
- g.fillStyle=live?getComputedStyle(cv).color:getComputedStyle(cv.parentNode).color;g.globalAlpha=live?1:.45;
- vals.forEach((v,i)=>{const bh=Math.max(3,v*(H-20));g.fillRect(i*bw+1,(H-bh)/2,Math.max(1,bw-2),bh)});
- if(live)raf=requestAnimationFrame(drawViz);
+function openTheme(){
+ const t=themeSet(),cur=effSeason(),opts=[['auto','🗓',`자동 · 지금은 ${cur?cur+' '+THEMES[cur].name:'끔'}`,'계절 칩을 고르면 그 계절로, 전체면 오늘 계절로 바뀌어요','#8e95a5'],...SEA.map(k=>[k,THEMES[k].e,`${k} · ${THEMES[k].name}`,THEMES[k].desc,THEMES[k].cl]),['off','✕','끄기','지도만 깔끔하게 봐요','#8e95a5']];
+ openOv(`${head('지도 계절 테마')}<p class="hint">지도 그림은 카카오 것이라 그대로 두고, 그 위에 계절 스티커를 붙여요.</p><div class="themes">${opts.map(([v,e,n,d,c])=>`<button type="button" data-th="${v}" aria-pressed="${t===v}"><span class="sw0" style="background:${rgba(c,.18)}">${e}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span></button>`).join('')}</div>`,()=>{
+  $('#ovb .themes').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;LS.set('sori-theme',b.dataset.th);closeOv();applyTheme();const s=effSeason();toast(s?`${THEMES[s].e} ${s} 테마로 바꿨어요`:'계절 테마를 껐어요')});
+ });
 }
+
+/* ---------- 가을 단풍·은행 명소 (가을 테마일 때만) ---------- */
+const SPOTS=[{"id":"seorak","t":"m","n":"설악산","r":"강원 속초·인제·양양","lat":38.12,"lng":128.46,"f":"09-30","p":"10-19","d":"우리나라에서 가장 먼저 단풍 소식이 들려오는 명산. 천불동계곡과 흘림골·주전골의 기암과 어우러진 붉은 단풍이 압권입니다.","q":"설악산국립공원"},{"id":"naejang","t":"m","n":"내장산","r":"전북 정읍","lat":35.48,"lng":126.88,"f":"10-22","p":"11-06","d":"'단풍 1번지'로 불리는 호남 대표 명소. 일주문에서 내장사까지 이어지는 단풍터널과 우화정 반영이 유명해요.","q":"내장산국립공원"},{"id":"piagol","t":"m","n":"지리산 피아골","r":"전남 구례","lat":35.28,"lng":127.58,"f":"10-17","p":"10-31","d":"산도 붉고 물도 붉고 사람도 붉다는 '삼홍(三紅)'의 계곡. 연곡사에서 직전마을까지 계곡 단풍이 이어집니다.","q":"피아골"},{"id":"odae","t":"m","n":"오대산","r":"강원 평창","lat":37.79,"lng":128.54,"f":"10-01","p":"10-18","d":"월정사 전나무숲에서 상원사까지 계곡을 따라 걷는 선재길이 대표 단풍 트레킹 코스입니다.","q":"월정사"},{"id":"chiak","t":"m","n":"치악산","r":"강원 원주","lat":37.37,"lng":128.05,"f":"10-09","p":"10-24","d":"단풍이 붉어 '적악산'이라고도 불렸던 산. 구룡사 계곡을 따라 깊고 진한 단풍이 펼쳐집니다.","q":"구룡사"},{"id":"bukhan","t":"m","n":"북한산","r":"서울","lat":37.66,"lng":126.99,"f":"10-15","p":"10-30","d":"서울 도심에서 즐기는 산 단풍. 우이동·도선사 코스와 백운대 능선 전망이 일품이에요.","q":"북한산국립공원"},{"id":"songni","t":"m","n":"속리산","r":"충북 보은","lat":36.54,"lng":127.87,"f":"10-13","p":"10-27","d":"법주사 오리숲길과 세조길을 따라 걷는 완만한 단풍 산책로. 입구의 정이품송도 함께 둘러보세요.","q":"법주사"},{"id":"halla","t":"m","n":"한라산","r":"제주","lat":33.36,"lng":126.53,"f":"10-12","p":"10-28","d":"영실·어리목 코스의 기암절벽과 어우러진 한라산 단풍. 제주에서 가장 먼저 가을이 오는 곳이에요.","q":"한라산국립공원"},{"id":"juwang","t":"m","n":"주왕산","r":"경북 청송","lat":36.39,"lng":129.17,"f":"10-16","p":"10-31","d":"기암절벽 사이로 물드는 계곡 단풍과 주산지 왕버들 반영이 어우러지는 청송의 명소.","q":"주왕산국립공원"},{"id":"bulguksa","t":"m","n":"불국사","r":"경북 경주","lat":35.79,"lng":129.33,"f":"10-22","p":"11-05","d":"천년 고찰과 단풍의 조화. 경내 연못과 토함산 자락이 붉게 물드는 경주 가을여행 필수 코스입니다."},{"id":"hwadam","t":"m","n":"화담숲","r":"경기 광주","lat":37.34,"lng":127.29,"f":"10-17","p":"11-01","d":"다양한 품종의 단풍나무가 모인 수도권 대표 수목원. 모노레일과 산책로를 따라 단풍을 즐길 수 있어요."},{"id":"nami","t":"m","n":"남이섬","r":"강원 춘천","lat":37.79,"lng":127.53,"f":"10-18","p":"11-01","d":"메타세쿼이아·은행나무·단풍나무 길이 이어지는 섬. 배를 타고 들어가는 낭만적인 가을 여행지."},{"id":"seonunsa","t":"m","n":"선운사","r":"전북 고창","lat":35.49,"lng":126.59,"f":"10-25","p":"11-08","d":"도솔천 물에 비친 단풍 반영으로 유명한 고찰. 늦가을 남도 단풍의 정수를 보여줍니다."},{"id":"baekyang","t":"m","n":"백양사","r":"전남 장성","lat":35.43,"lng":126.88,"f":"10-24","p":"11-06","d":"백학봉 아래 쌍계루와 연못에 비친 애기단풍이 그림 같은 풍경을 만듭니다."},{"id":"maisan","t":"m","n":"마이산","r":"전북 진안","lat":35.76,"lng":127.42,"f":"10-20","p":"11-02","d":"말 귀를 닮은 두 암봉과 탑사, 탑영제 호숫가 단풍이 독특한 풍경을 이룹니다.","q":"마이산탑사"},{"id":"deogyu","t":"m","n":"덕유산","r":"전북 무주","lat":35.86,"lng":127.75,"f":"10-11","p":"10-25","d":"곤돌라로 설천봉까지 올라 능선 단풍을 편하게 감상하고, 구천동 계곡 단풍도 함께 즐길 수 있어요.","q":"무주덕유산리조트"},{"id":"gaya","t":"m","n":"가야산","r":"경남 합천","lat":35.82,"lng":128.12,"f":"10-16","p":"10-30","d":"해인사 소리길을 따라 홍류동 계곡 단풍이 붉게 흐르는 합천의 명산.","q":"해인사"},{"id":"palgong","t":"m","n":"팔공산","r":"대구","lat":35.98,"lng":128.69,"f":"10-18","p":"11-01","d":"동화사·갓바위로 이어지는 단풍길과 팔공산 순환도로 드라이브가 인기인 대구의 명산.","q":"동화사"},{"id":"mudeung","t":"m","n":"무등산","r":"광주","lat":35.13,"lng":126.99,"f":"10-20","p":"11-04","d":"입석대·서석대 주상절리와 억새 능선, 증심사 계곡 단풍이 어우러지는 광주의 진산.","q":"증심사"},{"id":"worak","t":"m","n":"월악산","r":"충북 제천","lat":36.88,"lng":128.09,"f":"10-12","p":"10-26","d":"충주호를 내려다보는 영봉과 송계계곡·덕주사 가는 길 단풍이 아름다운 산.","q":"월악산국립공원"},{"id":"gyeryong","t":"m","n":"계룡산","r":"충남 공주","lat":36.36,"lng":127.21,"f":"10-18","p":"11-01","d":"'춘마곡 추갑사'라 불릴 만큼 갑사 가는 길 단풍이 유명하고, 동학사 계곡도 붉게 물듭니다.","q":"갑사"},{"id":"seoulforest","t":"m","n":"서울숲","r":"서울 성동","lat":37.54,"lng":127.04,"f":"10-24","p":"11-08","d":"도심 속 넓은 숲 공원. 은행나무길과 단풍나무, 꽃사슴 방사장 주변 산책로가 예뻐요."},{"id":"namhansanseong","t":"m","n":"남한산성","r":"경기 광주시","lat":37.48,"lng":127.18,"f":"10-19","p":"11-03","d":"세계유산 성곽길을 따라 걷는 단풍 산책. 성벽 너머로 펼쳐지는 서울 풍경도 함께 즐겨요."},{"id":"yongmunsan","t":"m","n":"용문산","r":"경기 양평","lat":37.57,"lng":127.55,"f":"10-16","p":"10-30","d":"경기도의 손꼽히는 높은 산. 용문사 일대 계곡과 등산로를 따라 단풍이 아름답게 물듭니다.","q":"용문산관광지"},{"id":"soyosan","t":"m","n":"소요산","r":"경기 동두천","lat":37.94,"lng":127.07,"f":"10-18","p":"11-01","d":"'경기의 소금강'이라 불리는 단풍 명산. 자재암으로 오르는 길의 단풍이 특히 화려해요.","q":"소요산"},{"id":"jangtaesan","t":"m","n":"장태산자연휴양림","r":"대전","lat":36.22,"lng":127.31,"f":"10-28","p":"11-12","d":"메타세쿼이아 숲이 붉은 갈색으로 물드는 휴양림. 스카이웨이와 출렁다리에서 숲을 내려다볼 수 있어요.","q":"장태산자연휴양림"},{"id":"suncheon","t":"m","n":"순천만국가정원","r":"전남 순천","lat":34.89,"lng":127.51,"f":"11-01","p":"11-15","d":"남도의 늦가을 정원. 국가정원의 단풍과 순천만 갈대밭을 함께 즐길 수 있어요.","q":"순천만국가정원"},{"id":"saryeoni","t":"m","n":"사려니숲길","r":"제주","lat":33.42,"lng":126.63,"f":"10-28","p":"11-12","d":"삼나무와 졸참·서어나무가 어우러진 숲길. 제주의 늦가을 숲을 천천히 걷는 힐링 코스."},{"id":"hwamyeong","t":"m","n":"화명수목원","r":"부산","lat":35.24,"lng":129.01,"f":"10-30","p":"11-14","d":"금정산 자락의 도심 수목원. 부산에서 늦가을 단풍 산책을 즐기기 좋은 곳이에요."},{"id":"mungyeong","t":"m","n":"문경새재","r":"경북 문경","lat":36.76,"lng":128.08,"f":"10-16","p":"10-30","d":"옛 선비들이 넘던 과거길을 따라 제1~3관문까지 이어지는 흙길 단풍 산책로.","q":"문경새재도립공원"},{"id":"seoseoul","t":"m","n":"서서울호수공원","r":"서울 양천","lat":37.53,"lng":126.83,"f":"10-25","p":"11-08","d":"옛 정수장을 재생한 호수공원. 호숫가 산책로와 메타세쿼이아길이 가을빛으로 물듭니다."},{"id":"haneul","t":"m","n":"하늘공원·월드컵공원","r":"서울 마포","lat":37.57,"lng":126.89,"f":"10-22","p":"11-05","d":"억새 물결과 메타세쿼이아길, 노을공원까지 이어지는 서울 서부의 가을 명소.","q":"하늘공원"},{"id":"gwanggyo","t":"m","n":"광교호수공원","r":"경기 수원","lat":37.28,"lng":127.05,"f":"10-25","p":"11-08","d":"원천·신대 두 호수를 따라 걷는 수변 산책로에 단풍과 은행나무가 어우러집니다."},{"id":"incheonpark","t":"m","n":"인천대공원","r":"인천","lat":37.45,"lng":126.75,"f":"10-25","p":"11-07","d":"호수와 숲, 은행나무·단풍나무 가로수길이 어우러진 인천 대표 가을 공원."},{"id":"seoulgrand","t":"m","n":"서울대공원","r":"경기 과천","lat":37.43,"lng":127.0,"f":"10-22","p":"11-05","d":"호숫가 단풍길과 숲속 산림욕장을 함께 즐길 수 있는 넓은 공원."},{"id":"jangchungdan","t":"m","n":"장충단공원","r":"서울 중구","lat":37.56,"lng":127.0,"f":"10-25","p":"11-09","d":"남산 자락 계곡을 따라 붉게 물드는 도심 단풍 명소. 수표교 주변이 포토스팟이에요."},{"id":"namsan","t":"m","n":"남산","r":"서울 중구","lat":37.55,"lng":126.99,"f":"10-22","p":"11-06","d":"남산 둘레길과 N서울타워를 배경으로 서울 도심의 가을을 한눈에 담을 수 있어요.","q":"남산공원"},{"id":"hantaek","t":"m","n":"한택식물원","r":"경기 용인","lat":37.22,"lng":127.28,"f":"10-20","p":"11-03","d":"넓은 자연형 식물원에서 즐기는 호젓한 가을 숲. 다양한 식물이 저마다의 빛으로 물듭니다."},{"id":"beomeosa","t":"m","n":"범어사","r":"부산 금정","lat":35.28,"lng":129.07,"f":"11-01","p":"11-15","d":"금정산 자락의 천년 고찰. 부산에서 손꼽히는 늦가을 단풍 사찰이에요."},{"id":"olympic","t":"m","n":"올림픽공원","r":"서울 송파","lat":37.52,"lng":127.12,"f":"10-25","p":"11-09","d":"'나홀로나무'와 몽촌토성 산책로가 있는 넓은 공원. 은행·단풍이 어우러진 서울 동남권 가을 명소."},{"id":"gokgyocheon","t":"g","n":"아산 곡교천 은행나무길","r":"충남 아산","lat":36.78,"lng":127.0,"f":"10-24","p":"11-07","d":"곡교천 둑방을 따라 약 2km 이어지는 은행나무 가로수길. 노란 터널의 대명사예요.","q":"곡교천 은행나무길"},{"id":"yongmunsa","t":"g","n":"양평 용문사 은행나무","r":"경기 양평","lat":37.55,"lng":127.57,"f":"10-17","p":"10-30","d":"수령 1,100년 이상으로 추정되는 천연기념물. 동양 최대급 은행나무로 손꼽힙니다.","q":"용문사"},{"id":"hongcheon","t":"g","n":"홍천 은행나무숲","r":"강원 홍천","lat":37.85,"lng":128.45,"f":"10-04","p":"10-17","d":"한 사람이 아내를 위해 오랜 세월 가꿔온 은행나무숲. 매년 10월에만 일반에 개방됩니다.","q":"홍천 은행나무숲"},{"id":"bangyeri","t":"g","n":"원주 반계리 은행나무","r":"강원 원주","lat":37.3,"lng":127.78,"f":"10-14","p":"10-28","d":"수령 800년 이상으로 추정되는 천연기념물. 한 그루가 만드는 거대한 노란 돔이 장관이에요.","q":"반계리 은행나무"},{"id":"sungkyunkwan","t":"g","n":"서울 성균관 은행나무","r":"서울 종로","lat":37.59,"lng":126.99,"f":"10-25","p":"11-08","d":"명륜당 앞에서 수백 년을 지켜온 천연기념물 은행나무가 마당을 노랗게 물들입니다.","q":"성균관 명륜당"},{"id":"cheongna","t":"g","n":"보령 청라은행마을","r":"충남 보령","lat":36.42,"lng":126.62,"f":"10-25","p":"11-08","d":"마을 전체가 은행나무로 둘러싸인 국내 최대급 은행나무 군락지. 고택과 어우러진 풍경이 정겨워요.","q":"청라은행마을"},{"id":"yonggyeri","t":"g","n":"안동 용계리 은행나무","r":"경북 안동","lat":36.58,"lng":128.85,"f":"10-20","p":"11-02","d":"임하댐 수몰을 피해 통째로 들어 올려 옮겨 심은 700년 수령의 천연기념물 은행나무.","q":"용계리 은행나무"},{"id":"jwahak","t":"g","n":"고령 좌학리 은행나무숲","r":"경북 고령","lat":35.74,"lng":128.38,"f":"10-27","p":"11-09","d":"들판 사이로 은행나무가 줄지어 선 한적한 숲. 붐비지 않는 노란 산책을 즐길 수 있어요.","q":"좌학리"},{"id":"expo","t":"g","n":"대전 엑스포과학공원","r":"대전","lat":36.38,"lng":127.39,"f":"10-27","p":"11-09","d":"한빛탑과 엑스포다리 주변 은행나무 가로수가 노랗게 물드는 대전의 가을 산책 명소.","q":"엑스포과학공원"},{"id":"jeonjuhyanggyo","t":"g","n":"전주향교","r":"전북 전주","lat":35.81,"lng":127.15,"f":"10-28","p":"11-10","d":"수백 년 된 은행나무들이 마당을 노랗게 덮는 조선시대 향교. 사극 촬영지로도 유명해요.","q":"전주향교"},{"id":"gyeongbokgung","t":"g","n":"경복궁 은행나무","r":"서울","lat":37.58,"lng":126.98,"f":"10-25","p":"11-08","d":"궁궐 돌담과 노란 은행잎이 어우러지는 서울 대표 고궁 풍경. 삼청동길 산책과 함께 즐겨요.","q":"경복궁"},{"id":"jangsudong","t":"g","n":"인천 장수동 은행나무","r":"인천","lat":37.45,"lng":126.73,"f":"10-25","p":"11-07","d":"수령 800년 이상으로 추정되는 천연기념물. 사방으로 뻗은 웅장한 수형이 압도적이에요.","q":"장수동 은행나무"},{"id":"mungwang","t":"g","n":"괴산 문광저수지 은행나무길","r":"충북 괴산","lat":36.81,"lng":127.8,"f":"10-19","p":"11-01","d":"저수지 물안개와 노란 은행나무길이 어우러지는 사진가들의 성지.","q":"문광저수지"},{"id":"deoksugung","t":"g","n":"덕수궁·정동길","r":"서울","lat":37.57,"lng":126.97,"f":"10-28","p":"11-10","d":"덕수궁 돌담길을 따라 정동길까지 노란 은행잎이 쌓이는 낭만적인 산책로.","q":"덕수궁"},{"id":"salgoji","t":"g","n":"한양대 살곶이길","r":"서울 성동","lat":37.56,"lng":127.04,"f":"10-28","p":"11-10","d":"한양대와 중랑천 사이 은행나무 가로수가 만드는 노란 터널. 살곶이다리까지 걸어보세요.","q":"살곶이다리"}];
+const SPM=new Map(),SPIMG={},refining=new Set();let spotCl=null,SPOS=pj(LS.get('sori-spotpos')||'{}')||{};
+const spotOn=()=>effSeason()==='가을';
+const spotPos=sp=>SPOS[sp.id]||{lat:sp.lat,lng:sp.lng};
+const spotOf=id=>SPOTS.find(x=>x.id===id);
+const dist=(a,b)=>{const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const mdDate=(md,y)=>{const [m,d]=md.split('-').map(Number);return new Date(y,m-1,d,12)};
+const mdKo=d=>`${d.getMonth()+1}월 ${d.getDate()}일`;
+function stageOf(sp){
+ const t=new Date();t.setHours(12,0,0,0);const y=t.getFullYear(),f=mdDate(sp.f,y),pk=mdDate(sp.p,y),D=864e5,g=sp.t==='g';
+ const end=new Date(pk.getTime()+12*D);
+ if(t<new Date(f.getTime()-10*D))return {k:'before',label:g?'아직 초록 은행잎':'단풍 전',c:'#6f9a4f'};
+ if(t<f)return {k:'soon',label:g?'곧 노랗게 물들어요':'곧 물들어요',c:'#a9a24a'};
+ if(t<new Date(pk.getTime()-2*D))return {k:'progress',label:g?'노랗게 물드는 중':'단풍 물드는 중',c:g?'#e0a800':'#e8692a'};
+ if(t<=new Date(pk.getTime()+5*D))return {k:'peak',label:g?'지금 은행잎 절정이에요':'지금 단풍 절정이에요',c:g?'#d99a00':'#c8261e'};
+ if(t<=end)return {k:'falling',label:g?'노란 잎이 지는 중':'낙엽 지는 중',c:'#a8432a'};
+ return {k:'over',label:'올해 시즌은 끝났어요',c:'#9a8b7e'};
+}
+function spotImg(sp,k){
+ const key=sp.t+k+(sp.id===S.spot?'s':'');if(SPIMG[key])return SPIMG[key];
+ const col=k==='over'?'#a8957e':sp.t==='g'?'#f2b705':'#e8590c',sel=sp.id===S.spot,R=sel?19:15,W=R*2+8;
+ const leaf=sp.t==='g'?`<path d="${GINKGO}" fill="${col}" stroke="#7a5200" stroke-width=".9"/>`:`<path d="${MAPLE}" fill="${col}" stroke="#8a2f05" stroke-width=".9"/><path d="${VEIN}" stroke="#8a2f05" stroke-width=".8" fill="none"/>`;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}">${k==='peak'?`<circle cx="${W/2}" cy="${W/2}" r="${R+3}" fill="none" stroke="${col}" stroke-width="2" opacity=".6"/>`:''}<circle cx="${W/2}" cy="${W/2}" r="${R}" fill="#fff" stroke="${sel?'#ff4a26':col}" stroke-width="${sel?3.5:2.5}"/><g transform="translate(${W/2-R*.72} ${W/2-R*.72}) scale(${(R*1.44/24).toFixed(3)})">${leaf}</g></svg>`;
+ return SPIMG[key]=new K.MarkerImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),new K.Size(W,W),{offset:new K.Point(W/2,W/2)});
+}
+function syncSpots(){
+ const on=spotOn();$('#lgspot').hidden=!on;
+ if(!on&&S.spot){S.spot=null;renderPanel()}
+ if(!map)return;
+ if(!spotCl)spotCl=new K.MarkerClusterer({map,averageCenter:true,minLevel:9,gridSize:50,disableClickZoom:false,styles:[{width:'40px',height:'40px',background:'rgba(255,255,255,.95)',border:'3px solid #e8590c',borderRadius:'20px',color:'#b33f00',textAlign:'center',fontWeight:'bold',fontSize:'14px',lineHeight:'34px',boxSizing:'border-box'}]});
+ if(!on){if(SPM.size){const L=[...SPM.values()];if(spotCl.removeMarkers)spotCl.removeMarkers(L);else L.forEach(m=>spotCl.removeMarker(m));SPM.clear()}return}
+ const add=[];
+ for(const sp of SPOTS){
+  let m=SPM.get(sp.id);const pos=spotPos(sp);
+  if(!m){m=new K.Marker({position:new K.LatLng(pos.lat,pos.lng),title:sp.n,clickable:true});K.event.addListener(m,'click',()=>onSpot(sp.id));SPM.set(sp.id,m);add.push(m)}
+  m.setImage(spotImg(sp,stageOf(sp).k));m.setZIndex(sp.id===S.spot?9:0);
+ }
+ if(add.length)spotCl.addMarkers(add);
+}
+function refineSpot(sp){
+ if(SPOS[sp.id]||!places||refining.has(sp.id))return;refining.add(sp.id);
+ places.keywordSearch(sp.q||sp.n,(data,st)=>{
+  refining.delete(sp.id);
+  if(st!==K.services.Status.OK||!data)return;
+  const hit=data.map(d=>({lat:+d.y,lng:+d.x})).find(p=>isFinite(p.lat)&&dist(p,sp)<15000);
+  if(!hit)return;
+  SPOS[sp.id]={lat:+hit.lat.toFixed(5),lng:+hit.lng.toFixed(5)};LS.set('sori-spotpos',JSON.stringify(SPOS));
+  const m=SPM.get(sp.id);if(m&&spotCl){spotCl.removeMarker(m);SPM.delete(sp.id);syncSpots()}
+  if(S.spot===sp.id){syncMarkers();const a=$('#spdir');if(a)a.href=dirURL({name:sp.n,...SPOS[sp.id]})}
+ },{location:new K.LatLng(sp.lat,sp.lng),radius:15000});
+}
+function onSpot(id){
+ const sp=spotOf(id);if(!sp)return;
+ if(S.placing){stopPlacing();spotAdd(sp);return}
+ if(walk)stopWalk();
+ S.spot=id;S.sel=null;S.rec=null;syncSpots();syncMarkers();renderList();renderPanel();$('#panel').scrollTop=0;
+ if(mq.matches){if(!$('#panel').classList.contains('open'))lastFocus=document.activeElement;$('#panel').classList.add('open')}
+ refineSpot(sp);
+}
+function spotAdd(sp){const p=spotPos(sp);showTmp(p.lat,p.lng);region(p.lat,p.lng,gu=>openForm({lat:p.lat,lng:p.lng,gu:gu||sp.r,name:sp.n.slice(0,24)}))}
+function renderSpot(pn,sp){
+ const pos=spotPos(sp),st=stageOf(sp),g=sp.t==='g',y=new Date().getFullYear(),over=st.k==='over',yy=over?y+1:y;
+ const near=allR().map(r=>({r,p:pOf(r.place)})).filter(x=>x.p&&dist(x.p,pos)<2500).sort((a,b)=>order(a.r,b.r));
+ const idea=g?'은행잎 밟는 바스락 소리, 은행나무길을 걷는 사람들 소리':'낙엽 밟는 소리, 바람에 잎 떨어지는 소리, 계곡 물소리';
+ pn.innerHTML=`<div class="ph"><div><p class="pgu">${esc(sp.r)} · ${g?'은행나무 명소':'단풍 명소'}</p><h2 class="pt d">${esc(sp.n)}</h2></div><button class="x" id="pclose" type="button" aria-label="닫기">${XI}</button></div>
+ <p class="spill" style="background:${st.c}">${esc(st.label)}</p>
+ <p class="rd">${esc(sp.d)}</p>
+ <p class="hint">${over?yy+'년에는 ':''}보통 <b>${mdKo(mdDate(sp.f,yy))}</b>쯤 물들기 시작해서 <b>${mdKo(mdDate(sp.p,yy))}</b>쯤 절정이에요. 평년 기준 대략적인 날짜라 해마다 달라요. 가기 전에 현지 소식을 확인해요.</p>
+ <p class="sidea">이런 소리를 남겨봐요: ${idea}</p>
+ <p class="lab">${near.length?`이 근처에 남겨진 소리 ${near.length}개`:'아직 이 근처에 남겨진 소리가 없어요. 첫 소리의 주인공이 되어봐요!'}</p>
+ ${near.length?`<div class="near">${near.slice(0,6).map(x=>`<button type="button" data-r="${esc(x.r.id)}">${esc(x.r.title)}<small>${esc(x.r.sea)} ${esc(x.r.tod)} · ${md(x.r.date)}</small></button>`).join('')}</div>`:''}
+ <div class="pacts"><button class="btn pri" id="spadd" type="button">+ 여기에 소리 남기기</button><a class="btn" id="spdir" href="${esc(dirURL({name:sp.n,...pos}))}" target="_blank" rel="noopener">길찾기</a></div>`;
+ $('#pclose').addEventListener('click',closePanel);
+ $('#spadd').addEventListener('click',()=>spotAdd(sp));
+ pn.querySelectorAll('.near [data-r]').forEach(b=>b.addEventListener('click',()=>{const r=rOf(b.dataset.r);if(r)select(r.place,r.id,true)}));
+}
+
+/* ---------- 재생 ---------- */
+function pauseAll(){document.querySelectorAll('#panel audio,#panel video').forEach(m=>{try{m.pause()}catch(e){}})}
+function firstMedia(){return $('#panel audio')||$('#panel video')}
+function playFirst(){const el=firstMedia();if(el){const p=el.play();if(p&&p.catch)p.catch(()=>{})}return el}
+function bars(id){let h=7;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%2147483647;return Array.from({length:36},(_,i)=>{h=h*16807%2147483647;return `<i style="height:${Math.round(18+70*Math.abs(Math.sin(i*.33+h%5))*(.4+.6*h/2147483647))}%"></i>`}).join('')}
 
 /* ---------- 패널, 목록, 필터 ---------- */
 function renderPanel(){
  const pn=$('#panel'),p=pOf(S.sel);
- if(!p){pn.innerHTML='<p class="hint">지도에서 핀을 골라 소리를 들어봐요.</p>';return}
+ pauseAll();
+ const spt=S.spot&&spotOf(S.spot);if(spt){renderSpot(pn,spt);return}
+ if(!p){
+  if(!allR().length){pn.innerHTML=`<h2 class="pt d">아직 남겨진 소리가 없어요</h2><p class="rd">${SRV==='wait'?'모두의 지도를 불러오는 중이에요. ':''}동네에서 들리는 소리를 녹음해서 지도에 첫 핀을 꽂아봐요.</p><div class="pacts"><button class="btn pri" id="firstrec" type="button">+ 첫 소리 남기기</button></div>`;$('#firstrec').addEventListener('click',startPlacing)}
+  else{pn.innerHTML='<p class="hint">지도에서 핀을 골라 소리를 들어봐요. 핀이 안 보이면 지도를 줄여봐요.</p><div class="pacts"><button class="btn" id="rnd2" type="button">아무 소리나 듣기</button></div>';$('#rnd2').addEventListener('click',randomPlay)}
+  return}
  const L=recsAt(p.id);let r=rOf(S.rec);if(!r||r.place!==p.id){r=L.find(ok)||L[0];S.rec=r?r.id:null}
- if(!r){pn.innerHTML='<p class="hint">이 자리엔 아직 기록이 없어요.</p>';return}
- const vis=(r.media||[]).filter(m=>m.type!=='audio'),aud=(r.media||[]).filter(m=>m.type==='audio');
+ if(!r){pn.innerHTML=`<div class="ph"><div><h2 class="pt d">${esc(p.name)}</h2></div><button class="x" id="pclose" type="button" aria-label="닫기">${XI}</button></div><p class="hint">이 자리엔 아직 기록이 없어요.</p>`;$('#pclose').addEventListener('click',closePanel);return}
+ const M=r.media||[],vis=M.filter(m=>m.type!=='audio'),aud=M.filter(m=>m.type==='audio'),hn=hOf(r),pHer=L.some(x=>hOf(x));
  let media='';
- if(vis.length){media=`<div class="gal" id="gal" tabindex="0" aria-label="사진과 영상">${vis.map(m=>{const u=esc(blobURL(m.key));return m.type==='video'?`<video src="${u}" controls playsinline preload="metadata"></video>`:`<img src="${u}" alt="${esc(r.title)}">`}).join('')}</div>${vis.length>1?`<div class="galnav"><button class="nb" type="button" data-g="-1" aria-label="이전">‹</button><span id="gi">1 / ${vis.length}</span><button class="nb" type="button" data-g="1" aria-label="다음">›</button></div>`:''}`}
- else media=`<div class="viz"><canvas id="cv" aria-hidden="true"></canvas>${r.synth?'<button class="play" id="play" type="button"></button>':''}</div>`;
- media+=aud.map(m=>`<audio controls preload="metadata" src="${esc(blobURL(m.key))}"></audio>`).join('');
- pn.innerHTML=`<div class="ph"><div><p class="pgu">${esc(p.gu||'')}</p><h2 class="pt d">${esc(p.name)}</h2>${p.vanish?`<p class="vanish">곧 사라지는 소리 · ${esc(p.vanish)}</p>`:''}</div><button class="x" id="pclose" type="button" aria-label="닫기">${XI}</button></div>
- ${L.length>1?`<p class="lab">같은 자리, 다른 시간 · 기록 ${L.length}개</p><div class="chips wrap2" id="rtabs">${L.map(x=>`<button class="chip${ok(x)?'':' off'}" type="button" data-r="${esc(x.id)}" aria-pressed="${x.id===r.id}">${esc(x.sea)} ${esc(x.tod)}<em>${md(x.date)}</em></button>`).join('')}</div>`:''}
+ if(vis.length){media=`<div class="gal" id="gal" tabindex="0" aria-label="사진과 영상">${vis.map(m=>{const u=esc(src(r,m));return m.type==='video'?`<video src="${u}" controls playsinline preload="metadata"></video>`:`<img src="${u}" alt="${esc(r.title)}" loading="lazy">`}).join('')}</div>${vis.length>1?`<div class="galnav"><button class="nb" type="button" data-g="-1" aria-label="이전">‹</button><span id="gi">1 / ${vis.length}</span><button class="nb" type="button" data-g="1" aria-label="다음">›</button></div>`:''}`}
+ else if(aud.length)media=`<div class="viz" id="viz"><div class="bars" aria-hidden="true">${bars(r.id)}</div><button class="play" id="play" type="button">${PLAY}듣기</button></div>`;
+ media+=aud.map(m=>`<audio controls preload="metadata" src="${esc(src(r,m))}"></audio>`).join('');
+ const nominated=r.sid&&marks('sori-nom').has(r.sid),reported=r.sid&&marks('sori-rep').has(r.sid);
+ const acts=[`<button class="btn" id="addhere" type="button">+ 이 자리에 소리 남기기</button>`,`<a class="btn" id="dir" href="${esc(dirURL(p))}" target="_blank" rel="noopener">길찾기</a>`];
+ if(r.sid)acts.push('<button class="btn" id="link" type="button">링크 보내기</button>');
+ if(!r.remote){
+  acts.push('<button class="btn" id="edit" type="button">고치기</button>');
+  if(AW.on&&!r.sid)acts.push(sharing.has(r.id)?'<button class="btn" type="button" disabled>공유하는 중…</button>':'<button class="btn" id="share" type="button">모두에게 공유</button>');
+  acts.push('<button class="btn" id="delrec" type="button">지우기</button>');
+ }else if(r.own){if(!hn)acts.push('<button class="btn" id="delremote" type="button">지우기</button>')}
+ else acts.push(reported?'<button class="btn" type="button" disabled>신고했어요</button>':'<button class="btn" id="report" type="button">신고</button>');
+ if(r.sid&&!hn&&AW.on)acts.push(nominated?'<button class="btn gold" type="button" disabled>소리문화재 추천했어요</button>':`<button class="btn gold" id="nom" type="button">${r.remote&&!r.own?'소리문화재로 추천':'소리문화재 신청'}</button>`);
+ const shareNote=r.remote?'<p class="hint">올린 사람의 사생활을 위해 핀 위치는 수십 m 정도 흐리게 보여요.</p>':r.sid?'<p class="hint">모두의 지도에 공유한 기록이에요. 모두의 지도가 새로 시작해도 이 기기엔 남아요.</p>':r.past?'<p class="hint">예전에 공유했던 기록이에요. 모두의 지도가 새로 시작해서 지금은 이 기기에만 있어요.</p>':'';
+ pn.innerHTML=`<div class="ph"><div><p class="pgu">${esc(p.gu||'')}</p><h2 class="pt d">${esc(p.name)}</h2>${p.vanish?`<p class="vanish">곧 사라지는 소리 · ${esc(p.vanish)}</p>`:''}${pHer&&!hn?'<p class="hbadge">이 자리에 소리문화재가 있어요</p>':''}</div><button class="x" id="pclose" type="button" aria-label="닫기">${XI}</button></div>
+ ${L.length>1?`<p class="lab">같은 자리, 다른 시간 · 기록 ${L.length}개</p><div class="chips wrap2" id="rtabs">${L.map(x=>`<button class="chip${ok(x)?'':' off'}${hOf(x)?' hc':''}" type="button" data-r="${esc(x.id)}" aria-pressed="${x.id===r.id}">${esc(x.sea)} ${esc(x.tod)}<em>${md(x.date)}</em></button>`).join('')}</div>`:''}
  ${media}
+ ${hn?`<p class="hbadge">소리문화재 제${esc(hn.no||'?')}호</p>`:''}
  <h3 class="rt">${esc(r.title)}</h3>
- <p class="rm">${esc(r.who)} · ${fdate(r.date)} · ${esc(r.sea)} ${esc(r.tod)}</p>
+ <p class="rm">${esc(r.who)} · ${fdate(r.date)} · ${esc(r.sea)} ${esc(r.tod)}${isMine(r)?' · 내 기록':''}</p>
  ${r.desc?`<p class="rd">${esc(r.desc)}</p>`:''}
- ${r.synth?'<p class="hint">예시 기록의 소리는 실제 녹음 대신 합성으로 재현했어요.</p>':''}
- <div class="pacts"><button class="btn" id="addhere" type="button">+ 이 자리에 소리 남기기</button>${String(r.id).startsWith('u')?'<button class="btn" id="delrec" type="button">기록 지우기</button>':''}</div>`;
- const pb=$('#play');if(pb)pb.addEventListener('click',()=>{if(cur&&cur.recId===r.id){if(walk)stopWalk();else stopSound()}else{if(walk)stopWalk();play(r)}});
- updPlay();
+ ${(r.tags||[]).length?`<div class="tags">${r.tags.map(t=>`<button type="button" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
+ ${shareNote}
+ <div class="pacts">${acts.join('')}</div>`;
  $('#pclose').addEventListener('click',closePanel);
  const tabs=$('#rtabs');if(tabs)tabs.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)select(p.id,b.dataset.r,false,false,true)});
+ pn.querySelectorAll('[data-tag]').forEach(b=>b.addEventListener('click',()=>{S.tag=b.dataset.tag;refilter();toast(`#${S.tag} 소리만 보여줘요`)}));
  $('#addhere').addEventListener('click',()=>openForm({place:p.id}));
- const del=$('#delrec');if(del)del.addEventListener('click',()=>delRec(r.id));
+ const on=(id,fn)=>{const b=$('#'+id);if(b)b.addEventListener('click',fn)};
+ on('link',()=>shareLink(r));on('edit',()=>openEdit(r));on('share',()=>shareRec(r));on('delrec',()=>delRec(r.id));on('delremote',()=>delRemote(r));on('report',()=>openReport(r));on('nom',()=>openNom(r));
+ const pb=$('#play'),viz=$('#viz'),au=$('#panel audio');
+ if(pb&&au){
+  const upd=()=>{const pl=!au.paused&&!au.ended;pb.innerHTML=(pl?STOP+'멈추기':PLAY+'듣기');viz.classList.toggle('on',pl)};
+  pb.addEventListener('click',()=>{if(au.paused){const x=au.play();if(x&&x.catch)x.catch(()=>{})}else au.pause()});
+  ['play','pause','ended'].forEach(ev=>au.addEventListener(ev,upd));
+ }
+ pn.querySelectorAll('audio,video').forEach(el=>{
+  el.addEventListener('play',()=>{pn.querySelectorAll('audio,video').forEach(o=>{if(o!==el)o.pause()});playing=r.id;syncMarkers()});
+  el.addEventListener('pause',()=>{if(playing===r.id&&![...pn.querySelectorAll('audio,video')].some(o=>!o.paused)){playing=null;syncMarkers()}});
+  el.addEventListener('error',()=>{if(!el.dataset.err){el.dataset.err=1;const n=document.createElement('p');n.className='hint';n.textContent=r.remote?'이 파일을 불러오지 못했어요. 지워졌거나 모두의 지도가 쉬는 중일 수 있어요.':'이 파일을 불러오지 못했어요.';el.after(n)}});
+ });
  const gal=$('#gal');
  if(gal){const g2=d=>gal.scrollBy({left:d*gal.clientWidth,behavior:'smooth'});pn.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>g2(+b.dataset.g)));gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight')g2(1);if(e.key==='ArrowLeft')g2(-1)});const gi=$('#gi');if(gi)gal.addEventListener('scroll',()=>{gi.textContent=`${Math.round(gal.scrollLeft/gal.clientWidth)+1} / ${vis.length}`})}
- requestAnimationFrame(()=>{cancelAnimationFrame(raf);drawViz()});
 }
 function renderList(){
  const L=allR().filter(ok).sort(order);
  $('#cnt').textContent=L.length+'개';
- $('#cards').innerHTML=L.length?L.map(r=>{
-  const p=pOf(r.place)||{name:'',gu:''},M=r.media||[],im=M.filter(m=>m.type==='image').length,vd=M.filter(m=>m.type==='video').length;
-  const tags=[r.synth||M.some(m=>m.type==='audio')?'소리':'',im?'사진 '+im:'',vd?'영상 '+vd:''].filter(Boolean);
-  return `<button class="rc${r.id===S.rec?' on':''}" type="button" data-r="${esc(r.id)}"><span class="rp">${esc(p.gu||'')} · ${esc(p.name)}${p.vanish?'<i>곧 사라짐</i>':''}</span><b>${esc(r.title)}</b><span class="rm">${esc(r.sea)} ${esc(r.tod)} · ${md(r.date)} · ${esc(r.who)}</span><span class="tg">${tags.map(t=>`<em>${t}</em>`).join('')}</span></button>`;
- }).join(''):'<p class="empty">조건에 맞는 기록이 없어요. 시간대나 계절을 바꿔봐요.</p>';
+ $('#lh').firstChild.textContent=S.view==='mine'?'내 기록':S.view==='heritage'?'소리문화재':S.tag?'#'+S.tag+' 기록':'모든 기록';
+ const shown=L.slice(0,300);
+ $('#cards').innerHTML=shown.length?shown.map(r=>{
+  const p=pOf(r.place)||{name:'',gu:''},M=r.media||[],im=M.filter(m=>m.type==='image').length,vd=M.filter(m=>m.type==='video').length,hn=hOf(r);
+  const tg=[hn?`<em class="hb">소리문화재 제${esc(hn.no||'?')}호</em>`:'',isMine(r)?`<em class="me">내 기록${r.sid?' · 공유':''}</em>`:'',M.some(m=>m.type==='audio')?'<em>소리</em>':'',im?`<em>사진 ${im}</em>`:'',vd?`<em>영상 ${vd}</em>`:''].concat((r.tags||[]).map(t=>`<em class="t">#${esc(t)}</em>`)).filter(Boolean);
+  return `<button class="rc${r.id===S.rec?' on':''}${hn?' h':''}" type="button" data-r="${esc(r.id)}"><span class="rp">${esc(p.gu||'')}${p.gu?' · ':''}${esc(p.name)}${p.vanish?'<i>곧 사라짐</i>':''}</span><b>${esc(r.title)}</b><span class="rm">${esc(r.sea)} ${esc(r.tod)} · ${md(r.date)} · ${esc(r.who)}</span><span class="tg">${tg.join('')}</span></button>`;
+ }).join('')+(L.length>shown.length?`<p class="empty">최근 기록 ${shown.length}개만 보여줘요. 지도에서 더 찾아봐요.</p>`:''):`<p class="empty">${allR().length?'조건에 맞는 기록이 없어요. 위의 조건을 바꿔봐요.':'아직 기록이 없어요. 위의 "+ 소리 남기기"를 눌러 첫 소리를 남겨봐요.'}</p>`;
 }
 function renderFilters(){
- const R=allR(),cnt=(k,v)=>R.filter(r=>r[k]===v).length;
+ const R=allR(),cnt=(k,v)=>R.filter(r=>r[k]===v).length,nh=R.filter(r=>hOf(r)).length,nm=R.filter(isMine).length;
+ $('#fw').innerHTML='<span class="lab0">보기</span>'+[['all','전체',''],['mine','내 기록',nm],['heritage','소리문화재',nh]].map(([v,t,n])=>`<button class="chip${v==='heritage'?' hc':''}" type="button" data-w="${v}" aria-pressed="${S.view===v}">${t}${n!==''?`<em>${n}</em>`:''}</button>`).join('')+`<button class="chip van" type="button" id="fv" aria-pressed="${S.van}">곧 사라지는 소리만</button>`;
  $('#ft').innerHTML='<span class="lab0">시간대</span>'+['all',...TOD].map(t=>`<button class="chip" type="button" data-t="${t}" aria-pressed="${S.tod===t}">${t==='all'?'전체':t}${t==='all'?'':`<em>${cnt('tod',t)}</em>`}</button>`).join('');
- $('#fs').innerHTML='<span class="lab0">계절</span>'+['all',...SEA].map(t=>`<button class="chip" type="button" data-s="${t}" aria-pressed="${S.sea===t}">${t==='all'?'전체':t}${t==='all'?'':`<em>${cnt('sea',t)}</em>`}</button>`).join('')+`<button class="chip van" type="button" id="fv" aria-pressed="${S.van}">곧 사라지는 소리만</button>`;
+ $('#fs').innerHTML='<span class="lab0">계절</span>'+['all',...SEA].map(t=>`<button class="chip" type="button" data-s="${t}" aria-pressed="${S.sea===t}">${t==='all'?'전체':t}${t==='all'?'':`<em>${cnt('sea',t)}</em>`}</button>`).join('');
+ const tc=new Map();for(const r of R)for(const t of r.tags||[])tc.set(t,(tc.get(t)||0)+1);
+ const top=[...tc].sort((a,b)=>b[1]-a[1]).slice(0,12);if(S.tag&&!tc.has(S.tag))top.unshift([S.tag,0]);
+ $('#fg').hidden=!top.length;
+ $('#fg').innerHTML='<span class="lab0">태그</span>'+`<button class="chip" type="button" data-g="" aria-pressed="${!S.tag}">전체</button>`+top.map(([t,n])=>`<button class="chip" type="button" data-g="${esc(t)}" aria-pressed="${S.tag===t}">#${esc(t)}<em>${n}</em></button>`).join('');
 }
-function renderStats(){const P=allP(),R=allR(),g=new Set(P.filter(p=>recsAt(p.id).length).map(p=>p.gu));$('#stats').innerHTML=`<span>소리가 있는 구 <b>${g.size}</b>곳</span><span>장소 <b>${P.length}</b>곳</span><span>기록 <b>${R.length}</b>개</span><span>곧 사라지는 소리 <b>${P.filter(p=>p.vanish).length}</b>곳</span>`}
+function renderStats(){
+ const P=allP(),R=allR(),withRec=P.filter(p=>recsAt(p.id).length),g=new Set(withRec.map(p=>p.gu).filter(Boolean));
+ const sv={on:['on','모두의 지도 연결됨'],wait:['','모두의 지도 불러오는 중'],off:['','모두의 지도 준비 중'],paused:['bad','모두의 지도가 잠깐 쉬는 중'],err:['bad','모두의 지도에 연결 못 함']}[SRV]||['',''];
+ $('#stats').innerHTML=`<span>지역 <b>${g.size}</b>곳</span><span>장소 <b>${withRec.length}</b>곳</span><span>기록 <b>${R.length}</b>개</span><span>소리문화재 <b>${R.filter(r=>hOf(r)).length}</b>개</span><span class="srv ${sv[0]}"><i></i>${sv[1]}</span>`;
+}
+function renderNotice(){
+ const parts=[];
+ if(/^\d{4}-\d{2}-\d{2}$/.test(SET.next||'')&&SET.next>=today){const days=Math.round((new Date(SET.next+'T00:00')-new Date(today+'T00:00'))/864e5);parts.push(`<b>${fdate(SET.next)}</b>에 모두의 지도가 새로 시작돼요${days<=60?` (${days?days+'일 남음':'오늘'})`:''}. 소리문화재는 그대로 남고, 내가 남긴 기록은 이 기기에 남아 있어요.`)}
+ if(str(SET.notice,300))parts.push(esc(str(SET.notice,300)));
+ $('#notice').innerHTML=parts.map(x=>`<p>${x}</p>`).join('');$('#noticewrap').hidden=!parts.length;
+}
 function renderAll(){renderStats();renderFilters();syncMarkers();renderPanel();renderList()}
-function refilter(){renderFilters();syncMarkers();renderList();renderPanel()}
+function refilter(){renderFilters();syncMarkers();renderList();renderPanel();applyTheme()}
 function select(pid,rid,open,fromWalk,stay){
  if(walk&&!fromWalk)stopWalk();
- if(cur&&cur.recId!==rid&&!fromWalk)stopSound(true);
- S.sel=pid;S.rec=rid||null;
+ const changed=S.rec!==(rid||null)||!!S.spot;const hadSpot=!!S.spot;S.spot=null;S.sel=pid;S.rec=rid||null;if(hadSpot)syncSpots();
  if(!stay)focusPlace(pOf(pid));
- syncMarkers();renderList();renderPanel();
- if(open&&mq.matches){lastFocus=document.activeElement;$('#panel').classList.add('open')}
+ syncMarkers();renderList();renderPanel();if(changed)$('#panel').scrollTop=0;
+ if(open&&mq.matches){if(!$('#panel').classList.contains('open'))lastFocus=document.activeElement;$('#panel').classList.add('open')}
 }
-function closePanel(){$('#panel').classList.remove('open');if(walk)stopWalk();if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true})}
+function closePanel(){pauseAll();$('#panel').classList.remove('open');if(walk)stopWalk();if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true})}
 
-/* ---------- 소리 산책 ---------- */
+/* ---------- 아무 소리나, 소리 산책 ---------- */
+function randomPlay(){
+ const L=allR().filter(ok).filter(hasSound);
+ if(!L.length){toast('들을 수 있는 소리가 아직 없어요');return}
+ if(walk)stopWalk();
+ const cand=L.length>1?L.filter(r=>r.id!==S.rec):L,r=cand[Math.floor(Math.random()*cand.length)];
+ select(r.place,r.id,true);playFirst();toast(`${(pOf(r.place)||{}).gu||''} ${r.title}`.trim());
+}
 function startWalk(){
  const L=allR().filter(ok).filter(hasSound).sort(order);
  if(!L.length){toast('들을 수 있는 기록이 없어요');return}
- if(!ctx()){toast('이 브라우저에선 소리를 재생할 수 없어요');return}
  walk={L,i:0,t:0};$('#walk').setAttribute('aria-pressed','true');$('#walk').textContent='산책 멈추기';
  const next=()=>{
-  if(!walk)return;
+  if(!walk)return;clearTimeout(walk.t);
   if(walk.i>=walk.L.length){stopWalk();toast('소리 산책이 끝났어요');return}
   const r=walk.L[walk.i++];select(r.place,r.id,true,true);
-  if(r.synth)play(r);else{stopSound(true);const el=$('#panel audio, #panel video');if(el)el.play().catch(()=>{})}
+  const el=playFirst();if(el)el.addEventListener('ended',()=>{if(walk){clearTimeout(walk.t);walk.t=setTimeout(next,900)}},{once:true});
   toast(`소리 산책 ${walk.i} / ${walk.L.length} · ${r.title}`);
-  walk.t=setTimeout(next,11000);
+  walk.t=setTimeout(next,30000);
  };
  next();
 }
-function stopWalk(){if(!walk)return;clearTimeout(walk.t);walk=null;$('#walk').setAttribute('aria-pressed','false');$('#walk').textContent='소리 산책';stopSound();document.querySelectorAll('#panel audio, #panel video').forEach(m=>{try{m.pause()}catch(e){}})}
+function stopWalk(){if(!walk)return;clearTimeout(walk.t);walk=null;$('#walk').setAttribute('aria-pressed','false');$('#walk').textContent='소리 산책';pauseAll()}
 
-/* ---------- 저장 ---------- */
+/* ---------- 이 기기 저장 ---------- */
 const DB={d:null,
  open(){return new Promise((res,rej)=>{try{const q=indexedDB.open('seoul-sound-kakao',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.d=q.result;res()};q.onerror=()=>rej(q.error)}catch(e){rej(e)}})},
  tx(mode,fn){return new Promise((res,rej)=>{const t=this.d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
  get(k){return this.tx('readonly',s=>s.get(k))},put(k,v){return this.tx('readwrite',s=>s.put(v,k))},del(k){return this.tx('readwrite',s=>s.delete(k))}};
 const persist=()=>saved?DB.put('meta',{places:UP,recs:UR}).catch(()=>{}):Promise.resolve();
+const keep=()=>{try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>{if(!p)navigator.storage.persist()}).catch(()=>{})}catch(e){}};
+function normRec(r){r.tags=tagsOf(r.tags);r.media=Array.isArray(r.media)?r.media:[];r.who=str(r.who,16)||'마실꾼';r.date=okDate(r.date);if(!TOD.includes(r.tod))r.tod='낮';if(!SEA.includes(r.sea))r.sea=seaOf(r.date);return r}
 async function boot(){
- try{await DB.open();const m=await DB.get('meta');if(m&&Array.isArray(m.places)&&Array.isArray(m.recs)){UP=m.places.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));UR=m.recs;for(const r of UR)for(const x of r.media||[]){const b=await DB.get('b:'+x.key);if(b)BL.set(x.key,b)}}saved=true}catch(e){saved=false}
- renderAll();
+ try{
+  await DB.open();const m=await DB.get('meta');
+  if(m&&Array.isArray(m.places)&&Array.isArray(m.recs)){UP=m.places.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));UP.forEach(p=>{p.gu=normGu(p.gu)});UR=m.recs.map(normRec);for(const r of UR)for(const x of r.media){const b=await DB.get('b:'+x.key);if(b)BL.set(x.key,b)}}
+  const c=await DB.get('cache');if(c&&Array.isArray(c.rows))CACHE=c;
+  saved=true;
+ }catch(e){saved=false}
+ buildRemote();renderAll();
+ sync();
 }
 
-/* ---------- 기록 남기기 ---------- */
+/* ---------- 모두의 지도 불러오기 ---------- */
+const slim=r=>({$id:r.$id,$createdAt:r.$createdAt,$permissions:r.$permissions||[],info:r.info});
+function buildRemote(){
+ RP=new Map();RR=[];
+ if(!CACHE||!AW.on)return;
+ const mineS=new Set(UR.filter(r=>r.sid).map(r=>r.sid)),hide=hidden();
+ for(const row of CACHE.rows){
+  if(mineS.has(row.$id)||hide.has(row.$id))continue;
+  const d=pj(row.info);if(!d||!d.place)continue;
+  const lat=+d.place.lat,lng=+d.place.lng;if(!isFinite(lat)||!isFinite(lng)||lat<32||lat>39.5||lng<124||lng>132.5)continue;
+  const media=(Array.isArray(d.media)?d.media:[]).filter(m=>m&&/^(audio|video|image)$/.test(m.type)&&typeof m.fid==='string'&&/^[A-Za-z0-9._-]{1,36}$/.test(m.fid)).slice(0,8).map(m=>({type:m.type,fid:m.fid,name:str(m.name,80)}));
+  if(!media.length)continue;
+  const pid=/^[A-Za-z0-9._:-]{1,60}$/.test(String(d.place.id||''))?String(d.place.id):'p'+row.$id;
+  if(!RP.has(pid))RP.set(pid,{id:pid,name:str(d.place.name,24)||'이름 없는 곳',gu:normGu(d.place.gu),lat,lng,vanish:str(d.place.vanish,40),remote:true});
+  const date=okDate(d.date);
+  RR.push({id:'r:'+row.$id,sid:row.$id,place:pid,remote:true,own:AW.mine(row.$permissions),title:str(d.title,40)||'제목 없음',who:str(d.who,16)||'마실꾼',date,tod:TOD.includes(d.tod)?d.tod:'낮',sea:SEA.includes(d.sea)?d.sea:seaOf(date),desc:str(d.desc,300),tags:tagsOf(d.tags),media});
+ }
+}
+function reconcile(){
+ if(!CACHE||!CACHE.done)return;
+ const ids=new Set(CACHE.rows.map(r=>r.$id));let ch=false;
+ for(const r of UR)if(r.sid&&!ids.has(r.sid)&&!sharing.has(r.id)){r.sid=null;r.past=true;r.media.forEach(m=>{delete m.fid});ch=true}
+ if(ch)persist();
+}
+let syncing=false;
+async function sync(force){
+ if(!AW.on||syncing)return;syncing=true;
+ try{
+  let st=null;try{st=await AW.get('settings','main')}catch(e){if(e.code!==404)throw e}
+  SET=(st&&pj(st.info))||{};
+  const hr=await AW.listAll('heritage');H=new Map(hr.rows.map(r=>[r.$id,pj(r.info)||{}]));
+  const epoch=+SET.epoch||0;
+  let full=force||!CACHE||CACHE.epoch!==epoch||!CACHE.last||Date.now()-(CACHE.at||0)>6*3600e3;
+  if(!full){try{const n=await AW.listAll('sounds',CACHE.last);if(n.rows.length){const have=new Set(CACHE.rows.map(x=>x.$id));CACHE.rows.push(...n.rows.filter(x=>!have.has(x.$id)).map(slim));CACHE.last=n.rows[n.rows.length-1].$id}if(!n.done)CACHE.done=false}catch(e){if(e.type==='network')throw e;full=true}}
+  if(full){const n=await AW.listAll('sounds');CACHE={epoch,at:Date.now(),rows:n.rows.map(slim),last:n.rows.length?n.rows[n.rows.length-1].$id:null,done:n.done};reconcile()}
+  SRV='on';
+  if(saved)DB.put('cache',CACHE).catch(()=>{});
+ }catch(e){SRV=(/paused/.test(e.type||'')||/paused/i.test(e.message||''))?'paused':'err'}
+ syncing=false;
+ buildRemote();
+ if(S.rec&&!rOf(S.rec)){S.rec=null;if(S.sel&&!recsAt(S.sel).length)S.sel=null}
+ renderAll();renderNotice();
+ if(deep){const r=RR.find(x=>x.sid===deep)||UR.find(x=>x.sid===deep);if(r){select(r.place,r.id,true)}deep=''}
+}
+
+/* ---------- 창 ---------- */
 function openOv(html,after){const ov=$('#ov');if(ov.hidden)lastFocus=document.activeElement;$('#ovb').innerHTML=html;ov.hidden=false;document.body.style.overflow='hidden';$('#ovb').scrollTop=0;if(after)after();const f=$('#ovb [data-close]');if(f)f.focus({preventScroll:true})}
 function closeOv(){if(cleanupRec){cleanupRec();cleanupRec=null}$('#ov').hidden=true;document.body.style.overflow='';if(tmp)tmp.setMap(null);if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true})}
-const kind=f=>/^audio\//.test(f.type)?'audio':/^video\//.test(f.type)?'video':/^image\//.test(f.type)?'image':'';
-const KN={audio:'소리',video:'영상',image:'사진'};
-const size=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
+const head=t=>`<div class="shh"><h2 class="st d" id="ov-t">${t}</h2><button class="x" type="button" data-close aria-label="닫기">${XI}</button></div>`;
+function confirmBox(title,msg,yes,fn){openOv(`${head(esc(title))}<p class="rd">${msg}</p><div class="pacts"><button class="btn pri" id="cy" type="button">${esc(yes)}</button><button class="btn" type="button" data-close>취소</button></div>`,()=>{$('#cy').addEventListener('click',()=>{closeOv();fn()})})}
+
+/* ---------- 파일 손질 ---------- */
+async function shrink(f){
+ try{
+  let img,url='';
+  try{img=await createImageBitmap(f)}catch(e){url=URL.createObjectURL(f);img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url})}
+  const w=img.width,h=img.height;if(!w||!h)throw 0;
+  const s=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);if(url)URL.revokeObjectURL(url);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!b)throw 0;
+  const name=String(f.name||'사진').replace(/\.[^.]+$/,'')+'.jpg';
+  try{return new File([b],name,{type:'image/jpeg'})}catch(e){b.name=name;return b}
+ }catch(e){return null}
+}
+const vidDur=f=>new Promise(res=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let t=0;const done=d=>{clearTimeout(t);URL.revokeObjectURL(u);res(d)};t=setTimeout(()=>done(0),6000);v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>done(isFinite(v.duration)?v.duration:0);v.onerror=()=>done(0);v.src=u});
+const asFile=(b,name)=>{if(b instanceof File)return b;try{return new File([b],name||'file',{type:b.type})}catch(e){return b}};
+
+/* ---------- 소리 남기기 ---------- */
 function openForm(o){
- files=[];const p=o.place?pOf(o.place):null,gname=p?p.gu:(o.gu||'');
- openOv(`<div class="shh"><h2 class="st d" id="ov-t">${p?esc(p.name)+'에 소리 남기기':'새 장소에 소리 남기기'}</h2><button class="x" type="button" data-close aria-label="닫기">${XI}</button></div>
+ files=[];busyFiles=0;const p=o.place?pOf(o.place):null,gname=p?p.gu:(o.gu||'');
+ const canShare=AW.on;
+ openOv(`${head(p?esc(p.name)+'에 소리 남기기':'새 장소에 소리 남기기')}
  ${p?'<p class="hint">같은 자리에 다른 시간, 다른 계절의 소리를 더해요.</p>':`<p class="hint">${gname?esc(gname)+'의 ':''}고른 자리에 새 핀이 생겨요.</p>`}
  <form id="ff" novalidate>
- ${p?'':`<label for="f-place">장소 이름</label><input id="f-place" maxlength="24" autocomplete="off" placeholder="예: 망원시장 입구" value="${esc(o.name||'')}">`}
+ ${p?'':`<label for="f-place">장소 이름</label><input id="f-place" maxlength="24" autocomplete="off" placeholder="예: 시장 입구, 우리 학교 운동장" value="${esc(o.name||'')}">`}
  <p class="lab">여기서 바로 녹음하기</p>
  <div class="recbox" id="recbox"><button class="btn rec" type="button" id="recbtn" aria-pressed="false"><span class="dot"></span>녹음 시작</button><span class="rtime" id="rtime">0:00</span><span class="lvl" aria-hidden="true"><i id="rlevel"></i></span></div>
  <audio id="rprev" controls hidden></audio>
  <p class="hint" id="rhint">누르면 마이크 권한을 물어봐요. 주변 소리가 그대로 담기게 잡음 제거는 껐어요. 최대 3분까지 녹음돼요.</p>
- <label for="f-files">또는 파일 올리기 (소리, 사진, 영상)</label>
- <input id="f-files" type="file" accept="audio/*,video/*,image/*" multiple>
+ <p class="warn">다른 사람끼리 나누는 대화를 몰래 녹음하면 법에 어긋나요. 동네 소리, 자연 소리, 내 목소리 위주로 담아요.</p>
+ <p class="lab">사진, 영상, 파일 더하기</p>
+ <div class="pick">
+  <label class="btn sm"><input class="vh" id="f-cam" type="file" accept="image/*" capture="environment">사진 찍기</label>
+  <label class="btn sm"><input class="vh" id="f-vid" type="file" accept="video/*" capture="environment">영상 찍기</label>
+  <label class="btn sm"><input class="vh" id="f-files" type="file" accept="audio/*,video/*,image/*" multiple>파일 고르기</label>
+ </div>
  <ul class="flist" id="f-list"></ul>
- <p class="hint">녹음이나 영상 중 하나는 꼭 넣어요. 사진은 여러 장 넣을 수 있어요. 파일 하나에 100MB까지예요.</p>
+ <p class="hint">녹음이나 영상 중 하나는 꼭 넣어요. 소리·영상 파일은 20MB까지, 영상은 30초까지예요. 사진은 알아서 작게 줄이고 위치 정보도 지워요.</p>
  <label for="f-title">제목</label><input id="f-title" maxlength="40" autocomplete="off" placeholder="예: 비 오는 날 시장 천막 소리">
- <div class="two"><div><label for="f-date">날짜</label><input id="f-date" type="date" value="${today}" max="${today}"></div><div><label for="f-who">이름</label><input id="f-who" maxlength="16" autocomplete="off" value="${esc(nick())}"></div></div>
+ <div class="two"><div><label for="f-date">날짜</label><input id="f-date" type="date" value="${today}" max="${today}"></div><div><label for="f-who">별명</label><input id="f-who" maxlength="16" autocomplete="off" value="${esc(nick())}"></div></div>
  <div class="two"><div><label for="f-tod">시간대</label><select id="f-tod">${TOD.map(t=>`<option${t===todNow()?' selected':''}>${t}</option>`).join('')}</select></div><div><label for="f-sea">계절</label><select id="f-sea">${SEA.map(t=>`<option${t===seaOf(today)?' selected':''}>${t}</option>`).join('')}</select></div></div>
  <label for="f-desc">사연</label><textarea id="f-desc" maxlength="300" rows="3" placeholder="어떤 소리인지, 왜 남기고 싶었는지 적어요"></textarea>
+ <label for="f-tags">태그</label><input id="f-tags" maxlength="70" autocomplete="off" placeholder="#시장 #빗소리 (5개까지)">
  ${p?'':'<label class="sw">곧 사라지는 소리예요<input type="checkbox" id="f-van"></label><input id="f-vanw" maxlength="40" autocomplete="off" placeholder="언제, 왜 사라지나요? 예: 2027년 재개발" hidden>'}
+ ${canShare?'<label class="sw">모두의 지도에 공유하기<input type="checkbox" id="f-share" checked></label><p class="hint">공유하면 다른 사람도 들을 수 있어요. 핀 위치는 사생활을 위해 수십 m 흐리게 올라가요. 실명, 집 주소, 전화번호는 적지 말아요. 만 14세 미만이면 보호자에게 먼저 물어봐요.</p>':'<p class="hint">모두의 지도는 준비 중이라 지금은 이 기기에만 저장돼요.</p>'}
  <p class="err" id="f-err" role="alert"></p>
- <button class="btn pri full" type="submit">지도에 남기기</button>
- <p class="hint">${saved?'지금은 올린 파일이 이 기기의 브라우저에만 저장돼요.':'이 브라우저에선 저장이 안 돼서 새로고침하면 올린 기록이 사라져요.'}</p>
+ <button class="btn pri full" type="submit" id="f-go">지도에 남기기</button>
+ <p class="hint">${saved?'내 기록은 이 기기에 저장돼요. 메뉴에서 백업해둘 수 있어요.':'이 브라우저에선 저장이 안 돼서 새로고침하면 기록이 사라져요.'}</p>
  </form>`,()=>{
-  const fi=$('#f-files'),er=$('#f-err'),fv=$('#f-van');
-  const list=()=>{$('#f-list').innerHTML=files.map((f,i)=>`<li><b>${KN[kind(f)]}</b><span>${esc(f.name)}</span><small>${size(f.size)}</small><button type="button" data-i="${i}" aria-label="${esc(f.name)} 빼기">${XI}</button></li>`).join('')};
-  const rb=$('#recbtn'),rt=$('#rtime'),rl=$('#rlevel'),rp=$('#rprev'),rh=$('#rhint'),MAX=180;let rec=null;
+  const er=$('#f-err'),fv=$('#f-van');
+  const list=()=>{$('#f-list').innerHTML=files.map((f,i)=>`<li><b>${KN[kind(f)]}</b><span>${esc(f.name||'파일')}</span><small>${size(f.size)}</small><button type="button" data-i="${i}" aria-label="${esc(f.name||'파일')} 빼기">${XI}</button></li>`).join('')+(busyFiles?'<li><span>파일을 손질하는 중…</span></li>':'')};
+  async function addFiles(L){
+   let bad='';busyFiles++;list();
+   try{for(const f of L){
+    if(files.length>=8){bad='파일은 8개까지 넣을 수 있어요';break}
+    const k=kind(f);
+    if(!k){bad='소리, 사진, 영상 파일만 올릴 수 있어요';continue}
+    if(k==='image'){const g=await shrink(f);if(!g){bad=(f.name||'사진')+'을 열 수 없어요. JPG나 PNG 사진으로 올려요';continue}files.push(g);continue}
+    if(f.size>MAXB){bad=`${f.name||KN[k]}: ${KN[k]} 파일은 20MB까지예요 (지금 ${size(f.size)})`;continue}
+    if(k==='video'){const d=await vidDur(f);if(d>MAXVID+.5){bad=`영상은 ${MAXVID}초까지 올릴 수 있어요 (지금 ${Math.round(d)}초)`;continue}}
+    files.push(f);
+   }}finally{busyFiles--}
+   er.textContent=bad;list();
+  }
+  ['f-cam','f-vid','f-files'].forEach(id=>{const fi=$('#'+id);fi.addEventListener('change',()=>{const L=[...fi.files];fi.value='';if(L.length)addFiles(L)})});
+  const rb=$('#recbtn'),rt=$('#rtime'),rl=$('#rlevel'),rp=$('#rprev'),rh=$('#rhint'),MAX=180;let rec=null,AC=null;
   const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
   const canRec=!!(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
   if(!canRec){$('#recbox').hidden=true;rh.textContent='이 브라우저에선 바로 녹음이 안 돼요. 휴대폰 녹음 앱으로 녹음한 파일을 아래에서 올려요.'}
   const pickType=()=>['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x))||'';
-  const idle=label=>{rb.classList.remove('on');rb.setAttribute('aria-pressed','false');rb.innerHTML='<span class="dot"></span>'+label;rl.style.width='0'};
+  const idle=t=>{rb.classList.remove('on');rb.setAttribute('aria-pressed','false');rb.innerHTML='<span class="dot"></span>'+t;rl.style.width='0'};
   async function startRec(){
-   er.textContent='';if(walk)stopWalk();stopSound();
+   er.textContent='';if(walk)stopWalk();pauseAll();
    let stream;
    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
    catch(x){er.textContent=x&&x.name==='NotAllowedError'?'마이크 권한을 허용해야 녹음할 수 있어요. 브라우저 설정에서 이 사이트의 마이크를 허용해줘요.':'마이크를 켤 수 없어요. 다른 앱이 마이크를 쓰고 있는지 확인해요.';return}
    if($('#ov').hidden){stream.getTracks().forEach(k=>k.stop());return}
    const type=pickType();let mr;
-   try{mr=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(x){stream.getTracks().forEach(k=>k.stop());er.textContent='이 브라우저에선 녹음이 안 돼요. 녹음 앱으로 녹음한 파일을 올려요.';return}
+   try{mr=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:64000},type?{mimeType:type}:{}))}catch(x){try{mr=new MediaRecorder(stream)}catch(y){stream.getTracks().forEach(k=>k.stop());er.textContent='이 브라우저에선 녹음이 안 돼요. 녹음 앱으로 녹음한 파일을 올려요.';return}}
    const R={mr,stream,chunks:[],t0:Date.now(),timer:0,raf:0,src:null,cancel:false};rec=R;
    mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
    mr.onstop=()=>{
@@ -515,51 +890,236 @@ function openForm(o){
     if(!R.chunks.length){idle('녹음 시작');rt.textContent='0:00';er.textContent='녹음된 소리가 없어요. 다시 해봐요.';return}
     const bt=(mr.mimeType||type||'audio/webm'),blob=new Blob(R.chunks,{type:bt}),ext=bt.includes('mp4')?'m4a':bt.includes('ogg')?'ogg':'webm',d=new Date();
     const name=`녹음-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;
-    let f;try{f=new File([blob],name,{type:bt})}catch(x){f=blob;try{f.name=name}catch(y){}}
+    const f=asFile(blob,name);
     if(files.length>=8)er.textContent='파일은 8개까지 넣을 수 있어요. 목록에서 하나를 빼고 다시 녹음해요.';else{files.push(f);list()}
     rp.src=URL.createObjectURL(blob);rp.hidden=false;idle('다시 녹음');rt.textContent=fmt(secs);
     rh.textContent=`${fmt(secs)} 녹음을 넣었어요. 위에서 들어보고, 마음에 안 들면 아래 목록에서 빼고 다시 녹음해요.`;
    };
-   const c=ctx();
-   if(c){try{R.src=c.createMediaStreamSource(stream);const an=c.createAnalyser();an.fftSize=512;R.src.connect(an);const buf=new Uint8Array(an.fftSize);const loop=()=>{an.getByteTimeDomainData(buf);let s=0;for(const v of buf){const q=(v-128)/128;s+=q*q}rl.style.width=Math.min(100,Math.sqrt(s/buf.length)*300)+'%';R.raf=requestAnimationFrame(loop)};loop()}catch(x){}}
+   try{const C=window.AudioContext||window.webkitAudioContext;if(C){AC=AC||new C();if(AC.state==='suspended')AC.resume();R.src=AC.createMediaStreamSource(stream);const an=AC.createAnalyser();an.fftSize=512;R.src.connect(an);const buf=new Uint8Array(an.fftSize);const loop=()=>{an.getByteTimeDomainData(buf);let s=0;for(const v of buf){const q=(v-128)/128;s+=q*q}rl.style.width=Math.min(100,Math.sqrt(s/buf.length)*300)+'%';R.raf=requestAnimationFrame(loop)};loop()}}catch(x){}
    mr.start(1000);rb.classList.add('on');rb.setAttribute('aria-pressed','true');rb.innerHTML='<span class="dot"></span>녹음 끝';rp.hidden=true;rt.textContent='0:00 / '+fmt(MAX);
    rh.textContent='녹음 중이에요. 다 됐으면 "녹음 끝"을 눌러요.';
    R.timer=setInterval(()=>{const s=(Date.now()-R.t0)/1000;rt.textContent=fmt(s)+' / '+fmt(MAX);if(s>=MAX)stopRec()},250);
   }
   function stopRec(cancel){if(!rec)return;rec.cancel=!!cancel;try{if(rec.mr.state!=='inactive')rec.mr.stop()}catch(x){rec.stream.getTracks().forEach(k=>k.stop());rec=null}}
   rb.addEventListener('click',()=>{rec?stopRec():startRec()});
-  cleanupRec=()=>stopRec(true);
-  fi.addEventListener('change',()=>{let bad='';for(const f of fi.files){if(!kind(f))bad='소리, 사진, 영상 파일만 올릴 수 있어요';else if(f.size>100*1048576)bad=f.name+' 파일이 100MB를 넘어요';else if(files.length<8)files.push(f);else bad='파일은 8개까지 넣을 수 있어요'}fi.value='';er.textContent=bad;list()});
+  cleanupRec=()=>{stopRec(true);if(AC){try{AC.close()}catch(e){}AC=null}};
   $('#f-list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){files.splice(+b.dataset.i,1);list()}});
   $('#f-date').addEventListener('change',e=>{if(e.target.value)$('#f-sea').value=seaOf(e.target.value)});
   if(fv)fv.addEventListener('change',()=>{$('#f-vanw').hidden=!fv.checked});
   $('#ff').addEventListener('submit',async e=>{
    e.preventDefault();
    if(rec){er.textContent='녹음을 먼저 끝내요';return}
-   const name=p?'':$('#f-place').value.trim(),title=$('#f-title').value.trim(),who=$('#f-who').value.trim()||'서울 시민';
+   if(busyFiles){er.textContent='파일을 손질하는 중이에요. 잠깐만 기다려요';return}
+   const name=p?'':$('#f-place').value.trim(),title=$('#f-title').value.trim(),who=$('#f-who').value.trim()||'마실꾼';
    const err=!p&&!name?'장소 이름을 적어요':!files.length?'녹음하거나 소리·영상 파일을 넣어요':!files.some(f=>/^(audio|video)$/.test(kind(f)))?'녹음 파일이나 영상이 하나는 있어야 해요':!title?'제목을 적어요':'';
    if(err){er.textContent=err;return}
-   const id='u'+Date.now().toString(36);let pid=o.place;
-   if(!p){pid='up'+Date.now().toString(36);UP.push({id:pid,name,gu:gname,lat:o.lat,lng:o.lng,vanish:fv&&fv.checked?($('#f-vanw').value.trim()||'곧 사라질 예정'):''})}
-   const media=files.map((f,i)=>({type:kind(f),key:id+'-'+i,name:f.name}));
+   const id=newId('u');let pid=o.place;
+   if(!p){pid=newId('up');UP.push({id:pid,name,gu:gname,lat:o.lat,lng:o.lng,vanish:fv&&fv.checked?($('#f-vanw').value.trim()||'곧 사라질 예정'):''})}
+   else if(!UPids().has(p.id))UP.push({id:p.id,name:p.name,gu:p.gu,lat:p.lat,lng:p.lng,vanish:p.vanish||'',copy:true,sp:{lat:p.lat,lng:p.lng}});
+   const media=files.map((f,i)=>({type:kind(f),key:id+'-'+i,name:String(f.name||KN[kind(f)]).slice(0,80)}));
    media.forEach((m,i)=>BL.set(m.key,files[i]));
-   UR.push({id,place:pid,title,who,date:$('#f-date').value||today,tod:$('#f-tod').value,sea:$('#f-sea').value,desc:$('#f-desc').value.trim(),media});
-   try{localStorage.setItem('seoul-nick',who)}catch(x){}
+   const r=normRec({id,place:pid,title,who,date:$('#f-date').value||today,tod:$('#f-tod').value,sea:$('#f-sea').value,desc:$('#f-desc').value.trim(),tags:parseTags($('#f-tags').value),media});
+   UR.push(r);
+   LS.set('sori-nick',who);
+   const share=canShare&&$('#f-share')&&$('#f-share').checked;
    let warn='';
-   if(saved){try{for(const m of media)await DB.put('b:'+m.key,BL.get(m.key));await DB.put('meta',{places:UP,recs:UR})}catch(x){warn='저장 공간이 부족해서 이 기기에 저장하진 못했어요'}}
-   closeOv();S.tod='all';S.sea='all';S.van=false;renderStats();renderFilters();select(pid,id,true);
+   if(saved){try{for(const m of media)await DB.put('b:'+m.key,BL.get(m.key));await DB.put('meta',{places:UP,recs:UR});keep()}catch(x){warn='저장 공간이 부족해서 이 기기에 저장하진 못했어요'}}
+   closeOv();S.tod='all';S.sea='all';S.van=false;S.tag='';if(S.view==='heritage')S.view='all';renderStats();renderFilters();select(pid,id,true);
    toast(warn||'지도에 소리를 남겼어요');
+   if(share)shareRec(r);
   });
  });
 }
-function delRec(id){
- const r=rOf(id);if(!r)return;const i=UR.indexOf(r);UR.splice(i,1);
- let pl=null,pi=-1;if(!recsAt(r.place).length){pl=UP.find(p=>p.id===r.place)||null;if(pl){pi=UP.indexOf(pl);UP.splice(pi,1)}}
- persist();stopSound(true);S.sel=pl?null:r.place;S.rec=null;if(!S.sel)$('#panel').classList.remove('open');renderAll();
- const timer=setTimeout(()=>{for(const m of r.media||[]){if(saved)DB.del('b:'+m.key).catch(()=>{});BL.delete(m.key);const u=URLS.get(m.key);if(u){URL.revokeObjectURL(u);URLS.delete(m.key)}}},7000);
- toast('기록을 지웠어요','되돌리기',()=>{clearTimeout(timer);UR.splice(i,0,r);if(pl)UP.splice(pi,0,pl);persist();renderStats();renderFilters();select(r.place,r.id,true)});
+
+/* ---------- 공유 ---------- */
+function rowData(p,r){
+ const sp=p.sp||{lat:p.lat,lng:p.lng};
+ return {v:1,place:{id:p.id,name:p.name,gu:p.gu||'',lat:sp.lat,lng:sp.lng,vanish:p.vanish||''},title:r.title,who:r.who,date:r.date,tod:r.tod,sea:r.sea,desc:r.desc||'',tags:r.tags||[],media:r.media.filter(m=>m.fid).map(m=>({type:m.type,fid:m.fid,name:m.name}))};
 }
-function toast(msg,label,fn){const t=$('#toast'),b=$('#tbtn');$('#tmsg').textContent=msg;if(label){b.hidden=false;b.textContent=label;b.onclick=()=>{t.hidden=true;fn()}}else{b.hidden=true;b.onclick=null}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},label?7000:3200)}
+async function shareRec(r){
+ if(!AW.on||r.remote||r.sid||sharing.has(r.id))return;
+ const recent=(pj(LS.get('sori-sh')||'[]')||[]).filter(t=>Date.now()-t<3600e3);
+ if(recent.length>=10){toast('한 시간에 10개까지 공유할 수 있어요. 조금 있다가 "모두에게 공유"를 눌러요');return}
+ const p=UP.find(x=>x.id===r.place);if(!p)return;
+ const items=r.media.filter(m=>BL.has(m.key));
+ if(!items.some(m=>m.type!=='image')){toast('이 기기에 소리 파일이 없어서 공유할 수 없어요');return}
+ if(items.some(m=>BL.get(m.key).size>MAXB)){toast('20MB가 넘는 파일이 있어서 공유할 수 없어요. 고치기에서 파일을 바꿀 순 없으니 새로 남겨줘요');return}
+ sharing.add(r.id);renderPanel();
+ const up=[];
+ try{
+  toast('모두의 지도에 올리는 중…');
+  await AW.ensure();const perms=AW.perms();
+  if(!p.sp){p.sp=fuzz(p.lat,p.lng)}
+  for(let i=0;i<items.length;i++){const m=items[i],fid=newId('f');toast(`모두의 지도에 올리는 중 ${i+1}/${items.length}`);await AW.upload(fid,asFile(BL.get(m.key),m.name),perms);up.push(fid);m.fid=fid}
+  const sid=newId('s');
+  await AW.create('sounds',sid,{info:JSON.stringify(rowData(p,r))},perms);
+  r.sid=sid;r.past=false;recent.push(Date.now());LS.set('sori-sh',JSON.stringify(recent));
+  await persist();
+  if(CACHE&&!CACHE.rows.some(x=>x.$id===sid)){CACHE.rows.push({$id:sid,$createdAt:new Date().toISOString(),$permissions:perms,info:JSON.stringify(rowData(p,r))});if(saved)DB.put('cache',CACHE).catch(()=>{})}
+  toast('모두의 지도에 공유했어요');
+ }catch(e){for(const f of up)AW.delFile(f).catch(()=>{});r.media.forEach(m=>{delete m.fid});toast(errMsg(e,'공유하지 못했어요. 나중에 "모두에게 공유"를 다시 눌러요.'))}
+ finally{sharing.delete(r.id);renderAll()}
+}
+async function shareLink(r){
+ const url=location.origin+location.pathname+'#s='+r.sid,title='우리동네 소리마실 · '+r.title;
+ try{if(navigator.share){await navigator.share({title,text:r.title,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요')}catch(e){toast(url)}
+}
+
+/* ---------- 고치기 ---------- */
+function openEdit(r){
+ const p=UP.find(x=>x.id===r.place),own=p&&!p.copy;
+ openOv(`${head('기록 고치기')}
+ <form id="ef" novalidate>
+ ${own?`<label for="e-place">장소 이름</label><input id="e-place" maxlength="24" autocomplete="off" value="${esc(p.name)}">`:''}
+ <label for="e-title">제목</label><input id="e-title" maxlength="40" autocomplete="off" value="${esc(r.title)}">
+ <div class="two"><div><label for="e-date">날짜</label><input id="e-date" type="date" value="${esc(r.date)}" max="${today}"></div><div><label for="e-who">별명</label><input id="e-who" maxlength="16" autocomplete="off" value="${esc(r.who)}"></div></div>
+ <div class="two"><div><label for="e-tod">시간대</label><select id="e-tod">${TOD.map(t=>`<option${t===r.tod?' selected':''}>${t}</option>`).join('')}</select></div><div><label for="e-sea">계절</label><select id="e-sea">${SEA.map(t=>`<option${t===r.sea?' selected':''}>${t}</option>`).join('')}</select></div></div>
+ <label for="e-desc">사연</label><textarea id="e-desc" maxlength="300" rows="3">${esc(r.desc||'')}</textarea>
+ <label for="e-tags">태그</label><input id="e-tags" maxlength="70" autocomplete="off" value="${esc((r.tags||[]).map(t=>'#'+t).join(' '))}">
+ ${own?`<label class="sw">곧 사라지는 소리예요<input type="checkbox" id="e-van"${p.vanish?' checked':''}></label><input id="e-vanw" maxlength="40" autocomplete="off" value="${esc(p.vanish||'')}" placeholder="언제, 왜 사라지나요?"${p.vanish?'':' hidden'}>`:''}
+ <p class="hint">소리, 사진, 영상 파일은 바꿀 수 없어요. 바꾸고 싶으면 지우고 새로 남겨요.${r.sid?' 모두의 지도에 공유한 내용도 같이 고쳐져요.':''}</p>
+ <p class="err" id="e-err" role="alert"></p>
+ <button class="btn pri full" type="submit">고친 내용 저장</button>
+ </form>`,()=>{
+  const ev=$('#e-van');if(ev)ev.addEventListener('change',()=>{$('#e-vanw').hidden=!ev.checked});
+  $('#e-date').addEventListener('change',e=>{if(e.target.value)$('#e-sea').value=seaOf(e.target.value)});
+  $('#ef').addEventListener('submit',async e=>{
+   e.preventDefault();const er=$('#e-err');
+   const title=$('#e-title').value.trim();if(!title){er.textContent='제목을 적어요';return}
+   if(own){const n=$('#e-place').value.trim();if(!n){er.textContent='장소 이름을 적어요';return}p.name=n;p.vanish=ev.checked?($('#e-vanw').value.trim()||'곧 사라질 예정'):''}
+   Object.assign(r,{title,who:$('#e-who').value.trim()||'마실꾼',date:okDate($('#e-date').value),tod:$('#e-tod').value,sea:$('#e-sea').value,desc:$('#e-desc').value.trim(),tags:parseTags($('#e-tags').value)});
+   await persist();closeOv();renderAll();
+   const targets=UR.filter(x=>x.sid&&(x===r||(own&&x.place===r.place)));
+   if(!targets.length){toast('고쳤어요');return}
+   let fail='';
+   for(const x of targets){try{await AW.ensure();await AW.update('sounds',x.sid,{info:JSON.stringify(rowData(UP.find(q=>q.id===x.place)||p,x))})}catch(err){fail=err.code===401?(hOf(x)?'소리문화재가 된 기록은 모두의 지도에서 고칠 수 없어요. 이 기기에서만 고쳐졌어요.':'모두의 지도 쪽은 처음 올린 기기에서만 고칠 수 있어요. 이 기기에서만 고쳐졌어요.'):err.code===404?'모두의 지도에서 이미 사라진 기록이라 이 기기에서만 고쳐졌어요.':errMsg(err,'모두의 지도에는 못 고쳤어요.')}}
+   if(!fail&&CACHE){sync(true)}
+   toast(fail||'고쳤어요. 모두의 지도에도 반영했어요');
+  });
+ });
+}
+
+/* ---------- 지우기 ---------- */
+async function serverDelete(sid,media){
+ await AW.ensure();
+ try{await AW.remove('sounds',sid)}catch(e){if(e.code!==404)throw e}
+ for(const m of media||[])if(m.fid)await AW.delFile(m.fid).catch(()=>{});
+ if(CACHE){CACHE.rows=CACHE.rows.filter(x=>x.$id!==sid);if(saved)DB.put('cache',CACHE).catch(()=>{})}
+}
+function localDelete(r,undo){
+ const i=UR.indexOf(r);if(i<0)return;UR.splice(i,1);
+ let pl=null,pi=-1;if(!UR.some(x=>x.place===r.place)){pl=UP.find(p=>p.id===r.place)||null;if(pl){pi=UP.indexOf(pl);UP.splice(pi,1)}}
+ persist();pauseAll();S.sel=recsAt(r.place).length?r.place:null;S.rec=null;if(!S.sel)$('#panel').classList.remove('open');buildRemote();renderAll();
+ const purge=()=>{for(const m of r.media||[]){if(saved)DB.del('b:'+m.key).catch(()=>{});BL.delete(m.key);const u=URLS.get(m.key);if(u){URL.revokeObjectURL(u);URLS.delete(m.key)}}};
+ if(!undo){purge();return}
+ const timer=setTimeout(purge,7000);
+ toast('기록을 지웠어요','되돌리기',()=>{clearTimeout(timer);UR.splice(i,0,r);if(pl)UP.splice(pi,0,pl);persist();buildRemote();renderStats();renderFilters();select(r.place,r.id,true)});
+}
+function delRec(id){
+ const r=UR.find(x=>x.id===id);if(!r)return;
+ if(!r.sid){localDelete(r,true);return}
+ if(hOf(r)){confirmBox('기록을 지울까요?','이 기기에서만 지워져요. 소리문화재가 된 소리는 모두의 지도에 계속 남아요.','지우기',()=>{localDelete(r,false);toast('이 기기에서 지웠어요')});return}
+ confirmBox('기록을 지울까요?','이 기기와 모두의 지도에서 모두 지워져요. 지우면 되돌릴 수 없어요.','지우기',async()=>{
+  let msg='기록을 지웠어요';
+  try{await serverDelete(r.sid,r.media)}catch(e){msg=e.code===401?'이 기기에서 지웠어요. 모두의 지도 쪽은 처음 올린 기기에서만 지울 수 있어요.':errMsg(e,'이 기기에서는 지웠지만 모두의 지도에선 못 지웠어요.')}
+  localDelete(r,false);toast(msg);
+ });
+}
+function delRemote(r){
+ confirmBox('모두의 지도에서 지울까요?','내가 올린 이 소리를 모두의 지도에서 지워요. 지우면 되돌릴 수 없어요.','지우기',async()=>{
+  try{await serverDelete(r.sid,r.media);buildRemote();S.rec=null;if(!recsAt(S.sel).length){S.sel=null;$('#panel').classList.remove('open')}renderAll();toast('지웠어요')}catch(e){toast(errMsg(e,'지우지 못했어요.'))}
+ });
+}
+
+/* ---------- 신고, 소리문화재 추천 ---------- */
+async function sendInbox(kind,r,why){
+ await AW.ensure();
+ const p=pOf(r.place)||{};
+ await AW.create('inbox',newId('i'),{info:JSON.stringify({kind,sound:r.sid,why:str(why,300),title:r.title,place:p.name||'',gu:p.gu||''})},[`read("user:${AW.uid}")`]);
+}
+function openReport(r){
+ const RS=['몰래 녹음한 대화 같은 사생활 침해','불쾌하거나 무서운 내용','광고나 도배','기타'];
+ openOv(`${head('이 소리 신고하기')}<p class="hint">운영자가 확인하고 문제가 있으면 지워요.</p>
+ <form id="rf"><div class="radios" role="radiogroup" aria-label="신고 이유">${RS.map((t,i)=>`<label><input type="radio" name="why" value="${esc(t)}"${i?'':' checked'}>${esc(t)}</label>`).join('')}</div>
+ <label for="r-more">더 알려줄 내용 (없어도 돼요)</label><textarea id="r-more" maxlength="200" rows="2"></textarea>
+ <label class="sw">이 소리를 내 지도에서 숨기기<input type="checkbox" id="r-hide" checked></label>
+ <p class="err" id="r-err" role="alert"></p><button class="btn pri full" type="submit">신고하기</button></form>`,()=>{
+  $('#rf').addEventListener('submit',async e=>{
+   e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;
+   const why=(e.target.querySelector('input[name=why]:checked')||{}).value+($('#r-more').value.trim()?': '+$('#r-more').value.trim():'');
+   try{await sendInbox('report',r,why);addMark('sori-rep',r.sid);if($('#r-hide').checked){addMark('sori-hide',r.sid);S.rec=null;buildRemote();if(!recsAt(S.sel).length){S.sel=null;$('#panel').classList.remove('open')}}closeOv();renderAll();toast('신고했어요. 운영자가 확인할게요')}
+   catch(x){b.disabled=false;$('#r-err').textContent=errMsg(x,'신고를 보내지 못했어요.')}
+  });
+ });
+}
+function openNom(r){
+ const mine=!r.remote||r.own;
+ openOv(`${head(mine?'소리문화재 신청':'소리문화재로 추천')}<p class="rd">소리문화재가 되면 모두의 지도가 새로 시작해도 지워지지 않고 계속 남아요. 운영자가 듣고 골라요.</p>
+ <form id="nf"><label for="n-why">왜 남겨야 하는 소리인가요?</label><textarea id="n-why" maxlength="300" rows="4" placeholder="예: 곧 없어질 시장의 마지막 경매 소리라서"></textarea>
+ <p class="err" id="n-err" role="alert"></p><button class="btn pri full" type="submit">${mine?'신청하기':'추천하기'}</button></form>`,()=>{
+  $('#nf').addEventListener('submit',async e=>{
+   e.preventDefault();const why=$('#n-why').value.trim(),er=$('#n-err');
+   if(why.length<5){er.textContent='이유를 조금만 더 적어줘요 (5글자 이상)';return}
+   const b=e.target.querySelector('[type=submit]');b.disabled=true;
+   try{await sendInbox('nom',r,why);addMark('sori-nom',r.sid);closeOv();renderPanel();toast(mine?'신청했어요. 소리문화재가 되면 금색 핀으로 바뀌어요':'추천했어요. 고마워요!')}
+   catch(x){b.disabled=false;er.textContent=errMsg(x,'보내지 못했어요.')}
+  });
+ });
+}
+
+/* ---------- 메뉴, 백업 ---------- */
+function openMenu(){
+ const n=UR.length;
+ openOv(`${head('메뉴')}
+ <div class="menu">
+  <button class="btn" id="m-mine" type="button">${S.view==='mine'?'모든 기록 보기':'내 기록만 보기'} (${n}개)</button>
+  <button class="btn" id="m-theme" type="button">지도 계절 테마</button>
+  <button class="btn" id="m-back" type="button">내 기록 백업하기 (파일로 저장)</button>
+  <button class="btn" id="m-rest" type="button">백업 파일 불러오기</button>
+  ${AW.on?'<button class="btn" id="m-sync" type="button">모두의 지도 새로고침</button>':''}
+  ${hidden().size?`<button class="btn" id="m-unhide" type="button">숨긴 소리 다시 보기 (${hidden().size}개)</button>`:''}
+  <a class="btn" href="privacy.html">개인정보처리방침</a>
+ </div>
+ <p class="hint">내 기록은 이 기기에만 저장돼요. 휴대폰을 바꾸거나 앱을 지우기 전에 백업해두고, 새 기기에서 불러오면 돼요.</p>`,()=>{
+  $('#m-mine').addEventListener('click',()=>{S.view=S.view==='mine'?'all':'mine';closeOv();refilter();$('#lh').scrollIntoView({behavior:'smooth'})});
+  $('#m-back').addEventListener('click',backup);
+  $('#m-theme').addEventListener('click',openTheme);
+  $('#m-rest').addEventListener('click',()=>{closeOv();$('#restore').click()});
+  const sy=$('#m-sync');if(sy)sy.addEventListener('click',()=>{closeOv();SRV='wait';renderStats();sync(true)});
+  const uh=$('#m-unhide');if(uh)uh.addEventListener('click',()=>{LS.del('sori-hide');closeOv();buildRemote();renderAll();toast('숨긴 소리를 다시 보여줘요')});
+ });
+}
+const toURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+async function backup(){
+ if(!UR.length){toast('아직 백업할 기록이 없어요');return}
+ const b=$('#m-back');if(b){b.disabled=true;b.textContent='백업 파일 만드는 중…'}
+ try{
+  const filesOut={};for(const r of UR)for(const m of r.media){const x=BL.get(m.key);if(x)filesOut[m.key]=await toURL(x)}
+  const data={kind:'sorimasil-backup',v:1,app:'우리동네 소리마실',at:new Date().toISOString(),places:UP.filter(p=>UR.some(r=>r.place===p.id)),recs:UR,files:filesOut};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`소리마실-백업-${today}.json`;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+  closeOv();toast(`백업 파일을 저장했어요 (${size(blob.size)}). 안전한 곳에 보관해요`);
+ }catch(e){if(b){b.disabled=false;b.textContent='내 기록 백업하기 (파일로 저장)'}toast('백업 파일을 만들지 못했어요')}
+}
+async function restore(file){
+ try{
+  if(file.size>400*1048576){toast('파일이 너무 커요');return}
+  const d=pj(await file.text());
+  if(!d||d.kind!=='sorimasil-backup'||!Array.isArray(d.recs)||!Array.isArray(d.places)){toast('소리마실 백업 파일이 아니에요');return}
+  const pids=UPids(),rids=new Set(UR.map(r=>r.id));let n=0;
+  for(const p of d.places)if(p&&typeof p.id==='string'&&!pids.has(p.id)&&isFinite(p.lat)&&isFinite(p.lng)){UP.push({id:p.id,name:str(p.name,24)||'이름 없는 곳',gu:normGu(p.gu),lat:+p.lat,lng:+p.lng,vanish:str(p.vanish,40),copy:!!p.copy,sp:p.sp&&isFinite(p.sp.lat)?{lat:+p.sp.lat,lng:+p.sp.lng}:undefined});pids.add(p.id)}
+  for(const r of d.recs){
+   if(!r||typeof r.id!=='string'||rids.has(r.id)||!pids.has(r.place))continue;
+   const media=(Array.isArray(r.media)?r.media:[]).filter(m=>m&&typeof m.key==='string'&&KN[m.type]);
+   for(const m of media){const u=d.files&&d.files[m.key];if(typeof u==='string'&&u.startsWith('data:')){const b=await (await fetch(u)).blob();BL.set(m.key,asFile(b,m.name));if(saved)await DB.put('b:'+m.key,BL.get(m.key))}}
+   UR.push(normRec({id:r.id,place:r.place,title:str(r.title,40)||'제목 없음',who:r.who,date:r.date,tod:r.tod,sea:r.sea,desc:str(r.desc,300),tags:r.tags,media:media.map(m=>({type:m.type,key:m.key,name:str(m.name,80),fid:typeof m.fid==='string'?m.fid:undefined})),sid:typeof r.sid==='string'?r.sid:undefined,past:!!r.past}));rids.add(r.id);n++;
+  }
+  await persist();keep();buildRemote();renderAll();toast(n?`기록 ${n}개를 불러왔어요`:'새로 불러올 기록이 없어요. 이미 다 있어요');
+ }catch(e){toast('백업 파일을 읽지 못했어요')}
+}
+function toast(msg,label,fn){const t=$('#toast'),b=$('#tbtn');$('#tmsg').textContent=msg;if(label){b.hidden=false;b.textContent=label;b.onclick=()=>{t.hidden=true;fn()}}else{b.hidden=true;b.onclick=null}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},label?7000:3600)}
 
 /* ---------- 위치 고르기, 검색 ---------- */
 function startPlacing(){if(!map){toast('지도가 뜬 다음에 위치를 고를 수 있어요');return}stopWalk();S.placing=true;document.body.classList.add('placing');$('#banner').hidden=false;$('#panel').classList.remove('open');$('#mapcol').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -567,30 +1127,38 @@ function stopPlacing(){S.placing=false;document.body.classList.remove('placing')
 function pickResult(r){
  $('#sres').hidden=true;showTmp(r.lat,r.lng);
  const pos=new K.LatLng(r.lat,r.lng);map.setLevel(3);map.setCenter(pos);
- const go=()=>region(r.lat,r.lng,gu=>openForm({lat:r.lat,lng:r.lng,gu,name:r.place?r.name:''}));
+ const go=()=>region(r.lat,r.lng,gu=>openForm({lat:r.lat,lng:r.lng,gu,name:r.place?r.name.slice(0,24):''}));
  if(S.placing){stopPlacing();go()}else toast(r.name,'여기에 소리 남기기',go);
 }
 $('#sform').addEventListener('submit',e=>{
  e.preventDefault();const q=$('#sq').value.trim(),ul=$('#sres');if(!q)return;
  if(!places){toast('지도가 뜬 다음에 검색할 수 있어요');return}
- const show=list=>{SR=list.slice(0,6);ul.innerHTML=SR.length?SR.map((r,i)=>`<li><button type="button" data-i="${i}"><b>${esc(r.name)}</b><small>${esc(r.addr)}</small></button></li>`).join(''):'<li class="none">검색 결과가 없어요. 주소로도 찾아봐요.</li>';ul.hidden=false};
+ const show=list=>{SR=list.slice(0,8);ul.innerHTML=SR.length?SR.map((r,i)=>`<li><button type="button" data-i="${i}"><b>${esc(r.name)}</b><small>${esc(r.addr)}</small></button></li>`).join(''):'<li class="none">검색 결과가 없어요. 시·구 이름을 붙이거나 주소로 찾아봐요.</li>';ul.hidden=false};
  places.keywordSearch(q,(data,st)=>{
-  if(st===K.services.Status.OK&&data.length)show(data.map(d=>({name:d.place_name,addr:d.road_address_name||d.address_name,lat:+d.y,lng:+d.x,place:true})));
-  else geocoder.addressSearch(q,(res,st2)=>show(st2===K.services.Status.OK?res.map(d=>({name:d.address_name,addr:d.road_address?d.road_address.address_name:'',lat:+d.y,lng:+d.x,place:false})):[]));
- },{location:new K.LatLng(37.5665,126.978),radius:20000});
+  if(st===K.services.Status.OK&&data&&data.length)show(data.map(d=>({name:d.place_name,addr:d.road_address_name||d.address_name,lat:+d.y,lng:+d.x,place:true})));
+  else geocoder.addressSearch(q,(res,st2)=>show(st2===K.services.Status.OK&&res?res.map(d=>({name:d.address_name,addr:d.road_address?d.road_address.address_name:'',lat:+d.y,lng:+d.x,place:false})):[]));
+ });
 });
 $('#sres').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&SR[+b.dataset.i])pickResult(SR[+b.dataset.i])});
 
 /* ---------- 이벤트 ---------- */
+$('#fw').addEventListener('click',e=>{const b=e.target.closest('[data-w],#fv');if(!b)return;if(b.id==='fv')S.van=!S.van;else S.view=b.dataset.w;refilter()});
 $('#ft').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tod=b.dataset.t;refilter()});
-$('#fs').addEventListener('click',e=>{const b=e.target.closest('[data-s],#fv');if(!b)return;if(b.id==='fv')S.van=!S.van;else S.sea=b.dataset.s;refilter()});
+$('#fs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;S.sea=b.dataset.s;chipSea=S.sea==='all'?null:S.sea;refilter()});
+$('#fg').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;S.tag=b.dataset.g;refilter()});
 $('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=rOf(b.dataset.r);if(r)select(r.place,r.id,true)});
 $('#walk').addEventListener('click',()=>{walk?stopWalk():startWalk()});
+$('#rnd').addEventListener('click',randomPlay);
 $('#rec').addEventListener('click',startPlacing);
+$('#menu').addEventListener('click',openMenu);
 $('#bcancel').addEventListener('click',stopPlacing);
+$('#locbtn').addEventListener('click',locate);
+$('#thbtn').addEventListener('click',openTheme);
+$('#restore').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))closeOv()});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#ov').hidden)closeOv();else if(S.placing)stopPlacing();else if($('#panel').classList.contains('open'))closePanel()});
-new ResizeObserver(()=>{if(!(cur&&cur.recId===S.rec))drawViz()}).observe($('#panel'));
+window.addEventListener('online',()=>{if(SRV!=='on')sync()});
+applyTheme();
 renderAll();
 loadSDK();
 boot();
