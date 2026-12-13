@@ -326,7 +326,7 @@ const AW=(()=>{
  const q=o=>'queries[]='+encodeURIComponent(JSON.stringify(o));
  const rows=(t,id)=>`/tablesdb/${DBID}/tables/${t}/rows`+(id?'/'+encodeURIComponent(id):'');
  A.list=(t,after)=>req('GET',rows(t)+'?'+[q({method:'limit',values:[100]})].concat(after?[q({method:'cursorAfter',values:[after]})]:[]).join('&'));
- A.listAll=async(t,after)=>{const out=[];let cur=after||null;for(let i=0;i<30;i++){const r=await A.list(t,cur);const L=(r&&(r.rows||r.documents))||[];out.push(...L);if(L.length<100)return {rows:out,done:true};cur=L[L.length-1].$id}return {rows:out,done:false}};
+ A.listAll=async(t,after)=>{const out=[];let cur=after||null,total;for(let i=0;i<30;i++){const r=await A.list(t,cur);if(i===0&&r&&typeof r.total==='number')total=r.total;const L=(r&&(r.rows||r.documents))||[];out.push(...L);if(L.length<100)return {rows:out,done:true,total};cur=L[L.length-1].$id}return {rows:out,done:false,total}};
  A.get=(t,id)=>req('GET',rows(t,id));
  A.create=(t,id,data,perms)=>req('POST',rows(t),{rowId:id,data,permissions:perms});
  A.update=(t,id,data,perms)=>{const b={};if(data)b.data=data;if(perms)b.permissions=perms;return req('PATCH',rows(t,id),b)};
@@ -784,8 +784,10 @@ async function sync(force){
   SET=(st&&pj(st.info))||{};
   const hr=await AW.listAll('heritage');H=new Map(hr.rows.map(r=>[r.$id,pj(r.info)||{}]));
   const epoch=+SET.epoch||0;
-  let full=force||!CACHE||CACHE.epoch!==epoch||!CACHE.last||Date.now()-(CACHE.at||0)>6*3600e3;
-  if(!full){try{const n=await AW.listAll('sounds',CACHE.last);if(n.rows.length){const have=new Set(CACHE.rows.map(x=>x.$id));CACHE.rows.push(...n.rows.filter(x=>!have.has(x.$id)).map(slim));CACHE.last=n.rows[n.rows.length-1].$id}if(!n.done)CACHE.done=false}catch(e){if(e.type==='network')throw e;full=true}}
+  let full=force||!CACHE||CACHE.epoch!==epoch||!CACHE.last||Date.now()-(CACHE.at||0)>3*3600e3;
+  if(!full){try{const n=await AW.listAll('sounds',CACHE.last);if(n.rows.length){const have=new Set(CACHE.rows.map(x=>x.$id));CACHE.rows.push(...n.rows.filter(x=>!have.has(x.$id)).map(slim));CACHE.last=n.rows[n.rows.length-1].$id}if(!n.done)CACHE.done=false;
+   /* 지워진 소리가 있으면 서버 전체 개수와 안 맞아요. 그럼 처음부터 다시 받아요 */
+   if(typeof n.total==='number'&&n.total!==CACHE.rows.length)full=true}catch(e){if(e.type==='network')throw e;full=true}}
   if(full){const n=await AW.listAll('sounds');CACHE={epoch,at:Date.now(),rows:n.rows.map(slim),last:n.rows.length?n.rows[n.rows.length-1].$id:null,done:n.done};reconcile()}
   SRV='on';
   if(saved)DB.put('cache',CACHE).catch(()=>{});
